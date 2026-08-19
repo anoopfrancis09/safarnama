@@ -184,7 +184,7 @@ label.field > .label {
 /* ============ Layout ============ */
 .container {
   width: 100%;
-  max-width: 1440px;
+  /* max-width: 1440px; */
   margin: 0 auto;
   padding: 0 40px;
 }
@@ -441,4 +441,159 @@ label.field > .label {
   top: 0; bottom: 0;
   width: 3px;
   background: rgba(0,0,0,0.08);
+}
+
+/* admin order grid */
+.admin-job-grid {
+  border: 1px solid var(--line);
+  border-radius: var(--r-md);
+  overflow: auto;
+  background: var(--paper);
+  box-shadow: inset 0 1px 0 rgba(255,255,255,0.65);
+}
+.admin-job-table {
+  width: 100%;
+  min-width: 1080px;
+  border-collapse: separate;
+  border-spacing: 0;
+  font-size: 13px;
+}
+.admin-orders-table {
+  min-width: 1420px;
+}
+.admin-job-table th {
+  position: sticky;
+  top: 0;
+  z-index: 2;
+  padding: 11px 14px;
+  border-bottom: 1px solid var(--line);
+  background: linear-gradient(180deg, var(--bg-2), var(--bg-3));
+  color: var(--muted);
+  font-size: 11px;
+  font-weight: 600;
+  letter-spacing: 0.06em;
+  text-align: center;
+  text-transform: uppercase;
+  white-space: nowrap;
+}
+.admin-job-table td {
+  padding: 13px 14px;
+  border-bottom: 1px solid var(--line);
+  background: var(--paper);
+  text-align: center;
+  vertical-align: middle;
+}
+.admin-orders-table td:nth-child(1),
+.admin-orders-table td:nth-child(3),
+.admin-orders-table td:nth-child(4) {
+  text-align: left;
+}
+.admin-orders-table td:nth-child(1) .admin-job-title,
+.admin-orders-table td:nth-child(1) .admin-job-meta,
+.admin-orders-table td:nth-child(3) .admin-job-title,
+.admin-orders-table td:nth-child(3) .admin-job-meta,
+.admin-orders-table td:nth-child(4) .admin-job-title,
+.admin-orders-table td:nth-child(4) .admin-job-meta {
+  text-align: left;
+}
+.admin-job-table tbody tr:last-child td {
+  border-bottom: 0;
+}
+.admin-job-table tbody tr:hover td {
+  background: #fbf8f2;
+}
+.admin-job-table tbody tr.is-team-design td {
+  background: rgba(154,107,63,0.08);
+}
+.admin-job-table tbody tr.is-team-design:hover td {
+  background: rgba(154,107,63,0.12);
+}
+.admin-job-table tbody tr.is-team-design td:first-child {
+  box-shadow: inset 4px 0 0 var(--accent);
+}
+.admin-job-table tbody tr.is-empty-order td {
+  background: rgba(0,0,0,0.018);
+}
+.admin-job-table tbody tr.is-empty-order:hover td {
+  background: rgba(0,0,0,0.035);
+}
+.admin-job-actions-col {
+  position: sticky;
+  right: 0;
+  z-index: 12;
+  box-shadow: -10px 0 16px -16px rgba(28,26,23,0.45);
+}
+th.admin-job-actions-col {
+  z-index: 14;
+}
+.admin-job-table th.admin-job-actions-col {
+  background: linear-gradient(180deg, var(--bg-2), var(--bg-3));
+}
+.admin-job-table td.admin-job-actions-col {
+  background: var(--paper);
+  border-left: 1px solid var(--line);
+}
+.admin-job-table tbody tr:hover td.admin-job-actions-col {
+  background: #fbf8f2;
+}
+.admin-job-table tbody tr.is-team-design td.admin-job-actions-col {
+  background: #f5eee4;
+}
+.admin-job-table tbody tr.is-team-design:hover td.admin-job-actions-col {
+  background: #f1e6d8;
+}
+.admin-job-table tbody tr.is-empty-order td.admin-job-actions-col {
+  background: #faf8f4;
+}
+.admin-job-table tbody tr.is-empty-order:hover td.admin-job-actions-col {
+  background: #f5f2ec;
+}
+.admin-job-actions {
+  display: flex;
+  justify-content: center;
+  gap: 8px;
+  white-space: nowrap;
+}
+.admin-job-actions .btn {
+  min-height: 34px;
+  height: 34px;
+  align-items: center;
+}
+.admin-job-title {
+  color: var(--ink);
+  font-size: 14px;
+  line-height: 1.25;
+  overflow-wrap: anywhere;
+  text-align: center;
+}
+.admin-job-meta {
+  margin-top: 4px;
+  color: var(--ink-3);
+  font-size: 12px;
+  line-height: 1.35;
+  text-align: center;
+}
+.admin-job-count {
+  display: inline-flex;
+  min-width: 34px;
+  height: 28px;
+  align-items: center;
+  justify-content: center;
+  border: 1px solid var(--line);
+  border-radius: var(--r-sm);
+  background: var(--bg-2);
+  color: var(--ink);
+  font-variant-numeric: tabular-nums;
+}
+.admin-job-type-tag {
+  width: 128px;
+  height: 34px;
+  justify-content: center;
+  white-space: nowrap;
+}
+.admin-job-status-select {
+  min-width: 178px;
+  padding: 9px 10px;
+  border-radius: var(--r-sm);
+  font-size: 13px;
 }

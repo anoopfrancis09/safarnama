@@ -19,6 +19,20 @@ function apiUrl(path) {
   return `${API_BASE_URL}${path}`;
 }
 
+const ORDER_STATUSES = [
+  "Order received",
+  "Design started",
+  "Printing started",
+  "Printing finished",
+  "Shipped",
+  "Delivered",
+];
+
+function getOrderProductionStatus(checkout) {
+  const status = checkout?.orderStatus || checkout?.metadata?.orderStatus || checkout?.productionStatus;
+  return ORDER_STATUSES.includes(status) ? status : ORDER_STATUSES[0];
+}
+
 function formatDate(value) {
   if (!value) return "Not available";
   return new Intl.DateTimeFormat("en-AU", {
@@ -381,24 +395,62 @@ export function AdminPage() {
     }
   };
 
+  const handleUpdateOrderStatus = async (checkout, status) => {
+    const actionId = `status-${checkout.appCartId}`;
+    setBusyAction(actionId);
+    setError("");
+    try {
+      const response = await fetch(apiUrl("/api/orders"), {
+        method: "PATCH",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          appCartId: checkout.appCartId,
+          appOrderId: checkout.appOrderId,
+          status,
+        }),
+      });
+      const data = await response.json().catch(() => ({}));
+      if (!response.ok) {
+        throw new Error(data.error || `Could not update order status (${response.status})`);
+      }
+
+      setCheckouts((current) => current.map((item) => {
+        if (item.appCartId !== checkout.appCartId) return item;
+        return {
+          ...item,
+          ...(data.checkout || {}),
+          metadata: {
+            ...(item.metadata || {}),
+            ...(data.checkout?.metadata || {}),
+            orderStatus: status,
+          },
+          orderStatus: status,
+        };
+      }));
+    } catch (err) {
+      setError(err.message || "Could not update order status.");
+    } finally {
+      setBusyAction("");
+    }
+  };
+
   return (
     <div className="admin-page">
-      <section style={{ padding: "56px 0 100px" }}>
+      <section style={{ padding: "10px 0 28px" }}>
         <div className="container">
-          <div style={{ display: "flex", justifyContent: "space-between", gap: 24, alignItems: "end", marginBottom: 34 }}>
+          <div style={{ display: "flex", justifyContent: "space-between", gap: 24, alignItems: "end", marginBottom: 14 }}>
             <div>
-              <span className="eyebrow">Admin</span>
-              <h1 className="headline" style={{ margin: "12px 0 10px", fontSize: "clamp(34px, 4vw, 56px)" }}>Orders and album files.</h1>
-              <p style={{ margin: 0, color: "var(--ink-3)", fontSize: 15, lineHeight: 1.6, maxWidth: 680 }}>
+              <h1 className="headline" style={{ margin: "6px 0 0", fontSize: "clamp(28px, 3vw, 44px)" }}>Orders and album files.</h1>
+              {/* <p style={{ margin: 0, color: "var(--ink-3)", fontSize: 15, lineHeight: 1.6, maxWidth: 680 }}>
                 Review checked-out carts, download production PDFs, and retrieve uploaded image assets from Supabase Storage.
-              </p>
+              </p> */}
             </div>
             <button className="btn btn-ghost" onClick={loadAdminData} disabled={loading}>
               {loading ? "Refreshing..." : "Refresh"}
             </button>
           </div>
 
-          <div style={{ display: "grid", gridTemplateColumns: "repeat(4, 1fr)", gap: 12, marginBottom: 24 }}>
+          <div style={{ display: "grid", gridTemplateColumns: "repeat(4, minmax(0, 1fr))", gap: 10, marginBottom: 12 }}>
             <AdminStat label="Checkouts" value={stats.checkouts} />
             <AdminStat label="Paid" value={stats.paid} />
             <AdminStat label="Album jobs" value={stats.designs} />
@@ -419,17 +471,13 @@ export function AdminPage() {
               <p style={{ color: "var(--ink-3)", margin: 0 }}>Checked-out album projects will appear here after Shopify checkout is created.</p>
             </div>
           ) : (
-            <div style={{ display: "flex", flexDirection: "column", gap: 16 }}>
-              {checkouts.map((checkout) => (
-                <AdminCheckoutCard
-                  key={checkout.appCartId}
-                  checkout={checkout}
-                  busyAction={busyAction}
-                  onDownloadPdf={handleDownloadPdf}
-                  onDownloadAssets={handleDownloadAllAssets}
-                />
-              ))}
-            </div>
+            <AdminOrdersTable
+              checkouts={checkouts}
+              busyAction={busyAction}
+              onDownloadPdf={handleDownloadPdf}
+              onDownloadAssets={handleDownloadAllAssets}
+              onUpdateStatus={handleUpdateOrderStatus}
+            />
           )}
         </div>
       </section>
@@ -439,77 +487,136 @@ export function AdminPage() {
 
 function AdminStat({ label, value }) {
   return (
-    <div className="card" style={{ padding: 18 }}>
-      <div style={{ fontSize: 11, color: "var(--muted)", letterSpacing: 0.06, textTransform: "uppercase", marginBottom: 10 }}>{label}</div>
-      <div style={{ fontSize: 30, lineHeight: 1, letterSpacing: "-0.025em" }}>{value}</div>
+    <div className="card" style={{ padding: "10px 14px", minHeight: 68 }}>
+      <div style={{ fontSize: 10, color: "var(--muted)", letterSpacing: 0.06, textTransform: "uppercase", marginBottom: 7, whiteSpace: "nowrap" }}>{label}</div>
+      <div style={{ fontSize: 23, lineHeight: 1, letterSpacing: "-0.02em" }}>{value}</div>
     </div>
   );
 }
 
-function AdminCheckoutCard({ checkout, busyAction, onDownloadPdf, onDownloadAssets }) {
-  const designs = getCheckoutDesigns(checkout);
-  const itemCount = (checkout.items || []).reduce((total, item) => total + Number(item.quantity || item.qty || 1), 0);
+function getAdminOrderRows(checkouts) {
+  return checkouts.flatMap((checkout) => {
+    const designs = getCheckoutDesigns(checkout);
+    const itemCount = (checkout.items || []).reduce((total, item) => total + Number(item.quantity || item.qty || 1), 0);
+
+    if (!designs.length) {
+      return [{
+        key: `${checkout.appCartId}-empty`,
+        checkout,
+        item: null,
+        design: null,
+        designAssets: [],
+        kind: "empty",
+        itemCount,
+      }];
+    }
+
+    return designs.map(({ item, design, assets: designAssets, kind }) => ({
+      key: `${checkout.appCartId}-${item.id || design.cartItemId || design.projectName || kind}`,
+      checkout,
+      item,
+      design,
+      designAssets,
+      kind,
+      itemCount,
+    }));
+  });
+}
+
+function AdminOrdersTable({ checkouts, busyAction, onDownloadPdf, onDownloadAssets, onUpdateStatus }) {
+  const rows = getAdminOrderRows(checkouts);
 
   return (
-    <article className="card" style={{ padding: 24 }}>
-      <div style={{ display: "grid", gridTemplateColumns: "1fr auto", gap: 20, alignItems: "start" }}>
-        <div>
-          <div style={{ display: "flex", gap: 8, alignItems: "center", flexWrap: "wrap", marginBottom: 10 }}>
-            <span className="tag">{checkout.status || "checkout_created"}</span>
-            <span style={{ fontSize: 12, color: "var(--muted)" }}>{formatDate(checkout.createdAt)}</span>
-          </div>
-          <h2 style={{ margin: "0 0 8px", fontSize: 22, letterSpacing: "-0.015em" }}>{checkout.appOrderId || checkout.appCartId}</h2>
-          <div style={{ color: "var(--ink-3)", fontSize: 13, display: "flex", gap: 14, flexWrap: "wrap" }}>
-            <span>{itemCount} item{itemCount === 1 ? "" : "s"}</span>
-            <span>{designs.length} album job{designs.length === 1 ? "" : "s"}</span>
-            {checkout.shopifyCartId && <span>Shopify cart saved</span>}
-          </div>
-        </div>
-        {checkout.checkoutUrl && (
-          <a className="btn btn-ghost btn-sm" href={checkout.checkoutUrl} target="_blank" rel="noreferrer">Open Shopify checkout</a>
-        )}
-      </div>
+    <div className="admin-job-grid">
+      <table className="admin-job-table admin-orders-table">
+        <thead>
+          <tr>
+            <th style={{ minWidth: 220 }}>Order</th>
+            <th style={{ width: 130 }}>Job</th>
+            <th style={{ minWidth: 220 }}>Order item</th>
+            <th style={{ minWidth: 260 }}>Details</th>
+            <th style={{ width: 100 }}>Assets</th>
+            <th style={{ width: 210 }}>Status</th>
+            <th className="admin-job-actions-col" style={{ width: 420 }}>Actions</th>
+          </tr>
+        </thead>
+        <tbody>
+          {rows.map(({ key, checkout, item, design, designAssets, kind, itemCount }) => {
+            const isTeamDesign = kind === "team-design";
+            const hasDesign = Boolean(design);
+            const productionStatus = getOrderProductionStatus(checkout);
+            const statusActionId = `status-${checkout.appCartId}`;
+            const actionKey = `${checkout.appCartId}-${item?.id || design?.cartItemId || design?.projectName || "empty"}`;
 
-      <div style={{ marginTop: 20, display: "flex", flexDirection: "column", gap: 12 }}>
-        {designs.length === 0 ? (
-          <div style={{ padding: 16, background: "var(--bg-2)", borderRadius: "var(--r-sm)", color: "var(--ink-3)", fontSize: 13 }}>
-            This checkout has no album design job yet.
-          </div>
-        ) : designs.map(({ item, design, assets: designAssets, kind }) => {
-          const isTeamDesign = kind === "team-design";
-          const actionKey = `${checkout.appCartId}-${item.id || design.cartItemId || design.projectName}`;
-          return (
-            <div key={item.id || design.cartItemId || design.projectName} style={{ padding: 16, border: "1px solid var(--line)", borderRadius: "var(--r-md)", background: "var(--paper)" }}>
-              <div style={{ display: "grid", gridTemplateColumns: "1fr auto", gap: 18, alignItems: "center" }}>
-                <div>
-                  <div style={{ fontSize: 11, color: "var(--muted)", letterSpacing: 0.06, textTransform: "uppercase", marginBottom: 5 }}>{item.tier || "Album"} · {isTeamDesign ? "Team design requested" : item.variantTitle || "Selected variant"}</div>
-                  <h3 style={{ margin: "0 0 6px", fontSize: 18, letterSpacing: "-0.01em" }}>{item.name || design.projectName || "Album design"}</h3>
-                  <div style={{ fontSize: 13, color: "var(--ink-3)" }}>
-                    {isTeamDesign ? `${design.projectName || "Team design request"} · internal team to design · ${designAssets.length} assets` : `${design.projectName || "Untitled project"} · ${design.spreadCount || 0} spreads · ${design.pageCount || 0} pages · ${designAssets.length} assets`}
+            return (
+              <tr key={key} className={isTeamDesign ? "is-team-design" : kind === "empty" ? "is-empty-order" : ""}>
+                <td>
+                  <div className="admin-job-title">{checkout.appOrderId || checkout.appCartId}</div>
+                  <div className="admin-job-meta">{formatDate(checkout.createdAt)}</div>
+                  <div style={{ display: "flex", gap: 6, alignItems: "center", flexWrap: "wrap", marginTop: 8 }}>
+                    <span className="tag">{checkout.status || "checkout_created"}</span>
+                    <span className="admin-job-meta" style={{ marginTop: 0 }}>{itemCount} item{itemCount === 1 ? "" : "s"}</span>
                   </div>
-                </div>
-                <div style={{ display: "flex", gap: 8, flexWrap: "wrap", justifyContent: "flex-end" }}>
-                  {!isTeamDesign && (
-                    <button className="btn btn-primary btn-sm" onClick={() => onDownloadPdf(checkout, design)} disabled={busyAction === `pdf-${actionKey}`}>
-                      {busyAction === `pdf-${actionKey}` ? "Creating PDF..." : "Download PDF"}
-                    </button>
+                </td>
+                <td>
+                  <span className={`tag admin-job-type-tag ${isTeamDesign ? "accent" : ""}`}>
+                    {isTeamDesign ? "Team design" : hasDesign ? "Customer design" : "No album job"}
+                  </span>
+                </td>
+                <td>
+                  <div className="admin-job-title">{item?.name || design?.projectName || "No album design job"}</div>
+                  <div className="admin-job-meta">{item?.tier || "Album"}{item?.variantTitle ? ` · ${item.variantTitle}` : ""}</div>
+                </td>
+                <td>
+                  <div className="admin-job-title">{design?.projectName || (hasDesign ? "Untitled project" : "Awaiting design details")}</div>
+                  <div className="admin-job-meta">
+                    {isTeamDesign ? "Internal team to design" : hasDesign ? `${design.spreadCount || 0} spreads · ${design.pageCount || 0} pages` : "No production files yet"}
+                  </div>
+                </td>
+                <td>
+                  <span className="admin-job-count">{designAssets.length}</span>
+                </td>
+                <td>
+                  <select
+                    className="select admin-job-status-select"
+                    value={productionStatus}
+                    onChange={(event) => onUpdateStatus(checkout, event.target.value)}
+                    disabled={busyAction === statusActionId}
+                  >
+                    {ORDER_STATUSES.map((status) => (
+                      <option key={status} value={status}>{status}</option>
+                    ))}
+                  </select>
+                  {busyAction === statusActionId && (
+                    <div className="admin-job-meta" style={{ marginTop: 6 }}>Saving status...</div>
                   )}
-                  <button className="btn btn-ghost btn-sm" onClick={() => onDownloadAssets(checkout, design)} disabled={!designAssets.length || busyAction === `assets-${actionKey}`}>
-                    {busyAction === `assets-${actionKey}` ? "Creating ZIP..." : "Download ZIP"}
-                  </button>
-                  {!isTeamDesign && (
-                    <button className="btn btn-ghost btn-sm" onClick={() => downloadJson(design, `${cleanFileName(design.projectName || checkout.appOrderId, "album-design")}.json`)}>
-                      Design JSON
+                </td>
+                <td className="admin-job-actions-col">
+                  <div className="admin-job-actions">
+                    {checkout.checkoutUrl && (
+                      <a className="btn btn-ghost btn-sm" href={checkout.checkoutUrl} target="_blank" rel="noreferrer">Shopify</a>
+                    )}
+                    {hasDesign && !isTeamDesign && (
+                      <button className="btn btn-primary btn-sm" onClick={() => onDownloadPdf(checkout, design)} disabled={busyAction === `pdf-${actionKey}`}>
+                        {busyAction === `pdf-${actionKey}` ? "Creating PDF..." : "Download PDF"}
+                      </button>
+                    )}
+                    <button className="btn btn-ghost btn-sm" onClick={() => onDownloadAssets(checkout, design)} disabled={!designAssets.length || !hasDesign || busyAction === `assets-${actionKey}`}>
+                      {busyAction === `assets-${actionKey}` ? "Creating ZIP..." : "Download ZIP"}
                     </button>
-                  )}
-                </div>
-              </div>
-
-            </div>
-          );
-        })}
-      </div>
-    </article>
+                    {hasDesign && !isTeamDesign && (
+                      <button className="btn btn-ghost btn-sm" onClick={() => downloadJson(design, `${cleanFileName(design.projectName || checkout.appOrderId, "album-design")}.json`)}>
+                        Design JSON
+                      </button>
+                    )}
+                  </div>
+                </td>
+              </tr>
+            );
+          })}
+        </tbody>
+      </table>
+    </div>
   );
 }
 

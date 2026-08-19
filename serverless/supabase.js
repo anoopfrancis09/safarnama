@@ -35,6 +35,18 @@ async function supabaseRequest(table, { method = "GET", query = "", body, header
   return payload;
 }
 
+function isMissingColumnError(error, columnName) {
+  return String(error?.message || "")
+    .toLowerCase()
+    .includes(`'${String(columnName).toLowerCase()}' column`);
+}
+
+function omitKey(record, key) {
+  const next = { ...record };
+  delete next[key];
+  return next;
+}
+
 function encodeFilter(value) {
   return encodeURIComponent(String(value));
 }
@@ -81,7 +93,7 @@ function toOrderRow(record) {
     order_number: record.orderNumber ? String(record.orderNumber) : null,
     email: record.email || null,
     financial_status: record.financialStatus || null,
-    status: record.financialStatus || record.topic || null,
+    status: record.orderStatus || record.status || record.financialStatus || record.topic || null,
     currency: record.currency || null,
     total_price: Number.isNaN(totalPrice) ? null : totalPrice,
     subtotal_price: Number.isNaN(subtotalPrice) ? null : subtotalPrice,
@@ -104,6 +116,8 @@ function fromOrderRow(row) {
     orderNumber: row.order_number,
     email: row.email,
     financialStatus: row.financial_status,
+    status: row.status,
+    orderStatus: row.status,
     currency: row.currency,
     totalPrice: row.total_price,
     subtotalPrice: row.subtotal_price,
@@ -226,8 +240,10 @@ export const store = {
     const current = existing?.[0] || {};
     const metadata = {
       ...(current.metadata || {}),
+      ...(patch.metadata || {}),
       ...(patch.shopifyOrderId ? { shopifyOrderId: patch.shopifyOrderId } : {}),
       ...(patch.orderName ? { orderName: patch.orderName } : {}),
+      ...(patch.orderStatus ? { orderStatus: patch.orderStatus, orderStatusUpdatedAt: isoNow() } : {}),
     };
 
     const rows = await supabaseRequest("checkouts", {
@@ -270,13 +286,89 @@ export const store = {
   },
 
   async saveOrder(record) {
-    const rows = await supabaseRequest("orders", {
-      method: "POST",
-      query: "?select=*",
-      body: toOrderRow(record),
-      headers: { Prefer: "resolution=merge-duplicates,return=representation" },
-    });
+    let orderStatus = record.orderStatus || record.status || "";
+    if (!orderStatus && (record.appCartId || record.appOrderId)) {
+      const filter = record.appCartId
+        ? `app_cart_id=eq.${encodeFilter(record.appCartId)}`
+        : `app_order_id=eq.${encodeFilter(record.appOrderId)}`;
+      const checkouts = await supabaseRequest("checkouts", {
+        query: `?${filter}&select=metadata&limit=1`,
+      });
+      orderStatus = checkouts?.[0]?.metadata?.orderStatus || "";
+    }
+
+    const orderRow = toOrderRow({ ...record, orderStatus });
+    let rows;
+    try {
+      rows = await supabaseRequest("orders", {
+        method: "POST",
+        query: "?select=*",
+        body: orderRow,
+        headers: { Prefer: "resolution=merge-duplicates,return=representation" },
+      });
+    } catch (error) {
+      if (!isMissingColumnError(error, "status")) throw error;
+      rows = await supabaseRequest("orders", {
+        method: "POST",
+        query: "?select=*",
+        body: omitKey(orderRow, "status"),
+        headers: { Prefer: "resolution=merge-duplicates,return=representation" },
+      });
+    }
     return fromOrderRow(rows?.[0]);
+  },
+
+  async updateOrderStatus({ appCartId, appOrderId, status }) {
+    const updatedAt = isoNow();
+    const checkoutFilter = appCartId
+      ? `app_cart_id=eq.${encodeFilter(appCartId)}`
+      : `app_order_id=eq.${encodeFilter(appOrderId)}`;
+    const orderFilter = appCartId
+      ? `app_cart_id=eq.${encodeFilter(appCartId)}`
+      : `app_order_id=eq.${encodeFilter(appOrderId)}`;
+
+    const existingCheckouts = await supabaseRequest("checkouts", {
+      query: `?${checkoutFilter}&select=*&limit=1`,
+    });
+    const currentCheckout = existingCheckouts?.[0] || null;
+    let checkout = null;
+
+    if (currentCheckout) {
+      const checkoutRows = await supabaseRequest("checkouts", {
+        method: "PATCH",
+        query: `?${checkoutFilter}&select=*`,
+        body: {
+          metadata: {
+            ...(currentCheckout.metadata || {}),
+            orderStatus: status,
+            orderStatusUpdatedAt: updatedAt,
+          },
+          updated_at: updatedAt,
+        },
+        headers: { Prefer: "return=representation" },
+      });
+      checkout = fromCheckoutRow(checkoutRows?.[0]);
+    }
+
+    let orderRows = [];
+    let orderStatusColumnMissing = false;
+    try {
+      orderRows = await supabaseRequest("orders", {
+        method: "PATCH",
+        query: `?${orderFilter}&select=*`,
+        body: { status },
+        headers: { Prefer: "return=representation" },
+      });
+    } catch (error) {
+      if (!isMissingColumnError(error, "status")) throw error;
+      orderStatusColumnMissing = true;
+    }
+
+    return {
+      checkout,
+      order: fromOrderRow(orderRows?.[0]),
+      orderStatusColumnMissing,
+    };
   },
 
   async listOrders({ appCartId } = {}) {

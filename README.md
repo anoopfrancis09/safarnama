@@ -41,7 +41,7 @@ The frontend calls `http://localhost:8787` by default. Override it with:
 VITE_API_BASE_URL=http://localhost:8787
 ```
 
-No local DB setup is required for testing right now. The backend writes local development data to `backend/data/db.json`.
+Supabase is required for backend storage. Set `SUPABASE_URL` and `SUPABASE_SERVICE_ROLE_KEY` in `backend/.env` before running the backend.
 
 For completed Shopify purchases, configure Shopify webhooks to point to the backend:
 
@@ -50,7 +50,7 @@ POST /api/shopify/webhooks/orders-paid
 POST /api/shopify/webhooks/orders-create
 ```
 
-See `backend/README.md` for webhook tunnel setup and future Supabase table structure.
+See `backend/README.md` for webhook tunnel setup and Supabase table structure.
 
 ## Build
 

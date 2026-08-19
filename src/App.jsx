@@ -578,6 +578,20 @@ async function fetchOrderStatus(appOrderId) {
   return data;
 }
 
+const ORDER_PRODUCTION_STATUSES = [
+  "Order received",
+  "Design started",
+  "Printing started",
+  "Printing finished",
+  "Shipped",
+  "Delivered",
+];
+
+function getLookupProductionStatus(order, checkout) {
+  const status = checkout?.metadata?.orderStatus || checkout?.orderStatus || order?.orderStatus || order?.status;
+  return ORDER_PRODUCTION_STATUSES.includes(status) ? status : "";
+}
+
 function formatStatusDate(value) {
   if (!value) return "Not available yet";
   return new Intl.DateTimeFormat("en-AU", {
@@ -2747,7 +2761,10 @@ function OrderStatusPage({ navigate }) {
   const result = lookup?.order || lookup?.checkout || null;
   const paidOrder = lookup?.order;
   const checkout = lookup?.checkout;
-  const statusLabel = paidOrder ? "Order received" : checkout ? "Checkout started" : "Not found";
+  const productionStatus = getLookupProductionStatus(paidOrder, checkout);
+  const productionStatusIndex = ORDER_PRODUCTION_STATUSES.indexOf(productionStatus);
+  const activeStatusIndex = productionStatusIndex >= 0 ? productionStatusIndex : paidOrder ? 0 : -1;
+  const statusLabel = productionStatus || (paidOrder ? "Order received" : checkout ? "Checkout started" : "Not found");
 
   const search = async (event) => {
     event?.preventDefault();
@@ -2834,12 +2851,11 @@ function OrderStatusPage({ navigate }) {
               </div>
 
               <div style={{ marginBottom: 24, padding: "20px 0", borderTop: "1px solid var(--line)", borderBottom: "1px solid var(--line)" }}>
-                <div style={{ display: "grid", gridTemplateColumns: "repeat(4, 1fr)", gap: 0, position: "relative" }}>
-                  <div style={{ position: "absolute", top: 18, left: "12%", right: "12%", height: 2, background: "var(--line-2)", zIndex: 0 }}></div>
-                  <div style={{ position: "absolute", top: 18, left: "12%", width: paidOrder ? "50%" : "14%", height: 2, background: "var(--accent)", zIndex: 1 }}></div>
-                  {["Checkout", "Paid", "Review", "Production"].map((step, i) => {
-                    const activeIndex = paidOrder ? 1 : 0;
-                    const active = i <= activeIndex;
+                <div style={{ display: "grid", gridTemplateColumns: "repeat(6, 1fr)", gap: 0, position: "relative" }}>
+                  <div style={{ position: "absolute", top: 18, left: "8%", right: "8%", height: 2, background: "var(--line-2)", zIndex: 0 }}></div>
+                  <div style={{ position: "absolute", top: 18, left: "8%", width: `${Math.max(activeStatusIndex, 0) * (84 / (ORDER_PRODUCTION_STATUSES.length - 1))}%`, height: 2, background: "var(--accent)", zIndex: 1 }}></div>
+                  {ORDER_PRODUCTION_STATUSES.map((step, i) => {
+                    const active = i <= activeStatusIndex;
                     return (
                       <div key={step} style={{ position: "relative", zIndex: 2, display: "flex", flexDirection: "column", alignItems: "center", gap: 8 }}>
                         <span style={{ width: active ? 14 : 10, height: active ? 14 : 10, borderRadius: "50%", background: active ? "var(--accent)" : "var(--paper)", border: active ? "none" : "2px solid var(--line-2)", marginTop: active ? 12 : 14 }}></span>
@@ -2851,7 +2867,8 @@ function OrderStatusPage({ navigate }) {
               </div>
 
               <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 16, marginBottom: 24 }}>
-                <StatusMeta label="Status" value={paidOrder?.financialStatus || checkout?.status || "checkout_created"} />
+                <StatusMeta label="Order status" value={statusLabel} />
+                <StatusMeta label="Payment status" value={paidOrder?.financialStatus || checkout?.status || "checkout_created"} />
                 <StatusMeta label="Total" value={paidOrder?.totalPrice ? `${paidOrder.currency || "AUD"} ${paidOrder.totalPrice}` : "Available after purchase"} />
                 <StatusMeta label="Shopify order" value={paidOrder?.orderName || "Not created yet"} />
                 <StatusMeta label="Email" value={paidOrder?.email || "Available after purchase"} />

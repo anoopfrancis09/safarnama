@@ -3,8 +3,6 @@ node_modules/
 .env
 dist/
 backend/.env
-backend/data/*.json
-backend/data/*.tmp
 .DS_Store
 .env
 .vercel
