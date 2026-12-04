@@ -6,6 +6,21 @@ import { mapShopifyOrder } from "./orderMapper.js";
 import { createShopifyCart, verifyShopifyWebhook } from "./shopify.js";
 import { createStore } from "./storage/index.js";
 import { createSignedReadUrl, DEFAULT_BUCKET } from "../../serverless/storage.js";
+import uploadUrlHandler from "../../api/upload-url.js";
+import uploadAssetHandler from "../../api/upload-asset.js";
+
+// Reuse the deployed upload handlers with Node's native HTTP response.
+function runApiHandler(handler, req, res) {
+  res.status = (status) => {
+    res.statusCode = status;
+    return res;
+  };
+  res.json = (body) => {
+    res.setHeader("Content-Type", "application/json");
+    res.end(JSON.stringify(body));
+  };
+  return handler(req, res);
+}
 
 const store = createStore();
 
@@ -195,6 +210,16 @@ const server = http.createServer(async (req, res) => {
 
     const url = new URL(req.url, `http://${req.headers.host}`);
 
+    if (url.pathname === "/api/upload-url") {
+      await runApiHandler(uploadUrlHandler, req, res);
+      return;
+    }
+
+    if (url.pathname === "/api/upload-asset") {
+      await runApiHandler(uploadAssetHandler, req, res);
+      return;
+    }
+
     if (req.method === "GET" && url.pathname === "/api/health") {
       sendJson(res, 200, { ok: true, storage: "supabase" });
       return;
@@ -248,5 +273,5 @@ const server = http.createServer(async (req, res) => {
 });
 
 server.listen(config.port, () => {
-  console.log(`Safarnama backend listening on http://localhost:${config.port}`);
+  console.log(`Safarnama backend listening on http://localhost:${server.address().port}`);
 });
