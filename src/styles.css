@@ -597,3 +597,202 @@ th.admin-job-actions-col {
   border-radius: var(--r-sm);
   font-size: 13px;
 }
+
+/* Responsive layout hooks override the prototype's inline desktop dimensions. */
+#root, [data-page] { min-width: 0; }
+input, select, textarea { min-width: 0; max-width: 100%; }
+button, a, input, select, textarea { -webkit-tap-highlight-color: transparent; }
+button, a { touch-action: manipulation; }
+:focus-visible { outline: 2px solid var(--accent-2); outline-offset: 3px; }
+.responsive-columns > *, .responsive-cards > *, .responsive-item > *,
+.responsive-row > *, .footer-grid > *, .studio-workspace > * { min-width: 0; }
+.products-grid-tall, .products-grid-wide {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 28px;
+}
+.products-grid-wide { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+.product-thumbnails { grid-template-columns: repeat(auto-fit, minmax(64px, 1fr)) !important; }
+.studio-editable-frame { touch-action: none; }
+.studio-topbar { flex-wrap: wrap; gap: 12px; flex-shrink: 0; }
+.studio-topbar > div { flex-wrap: wrap; gap: 10px !important; min-width: 0; }
+.studio-topbar input { max-width: min(280px, 100%); }
+.studio-canvas { min-width: 0; min-height: 0; }
+.studio-preview { height: 100dvh; overflow-y: auto; }
+.studio-preview > :first-child { flex-shrink: 0; gap: 12px; }
+.studio-preview-book { max-width: 100%; }
+.studio-preview-cover { max-width: 85%; }
+.admin-job-grid { max-width: 100%; overscroll-behavior-x: contain; }
+
+@media (max-width: 1200px) {
+  .container, .container-narrow { padding-inline: 24px; }
+  .nav-inner { padding: 14px 24px; gap: 12px; }
+  .nav-inner > div:first-child { gap: 20px !important; }
+  .nav-links { gap: 16px; }
+  .nav-actions { gap: 6px; }
+  .footer-grid { gap: 28px; grid-template-columns: 2fr repeat(2, minmax(0, 1fr)); }
+  .responsive-columns { gap: 32px !important; }
+  .products-grid-tall { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+  .studio-app { height: auto !important; min-height: 100dvh !important; overflow: visible !important; }
+  .studio-workspace {
+    flex: none !important;
+    grid-template-columns: 240px minmax(0, 1fr) !important;
+    grid-template-areas: "rail rail" "library canvas" "inspector inspector";
+    overflow: visible !important;
+  }
+  .studio-rail {
+    grid-area: rail;
+    flex-direction: row !important;
+    overflow-x: auto;
+    padding: 8px !important;
+    border-bottom: 1px solid rgba(255,255,255,.08);
+  }
+  .studio-rail > button { flex: 0 0 44px; margin: 0 2px !important; min-height: 44px; }
+  .studio-library { grid-area: library; max-height: 480px; }
+  .studio-canvas { grid-area: canvas; height: 480px; padding: 64px 52px !important; }
+  .studio-inspector { grid-area: inspector; max-height: 360px; }
+  .studio-inspector > div { max-width: 720px; margin-inline: auto; }
+  .studio-topbar > div { max-width: 100%; }
+}
+
+@media (max-width: 1100px) {
+  /* Keep every destination available in a scrollable second navigation row. */
+  .nav { position: relative; }
+  .nav-inner { display: grid; grid-template-columns: minmax(0, 1fr) auto; }
+  .nav-inner > div:first-child { display: contents; }
+  .nav-inner .logo { grid-column: 1; grid-row: 1; }
+  .nav-actions { grid-column: 2; grid-row: 1; }
+  .nav-links {
+    grid-column: 1 / -1;
+    grid-row: 2;
+    overflow-x: auto;
+    white-space: nowrap;
+    padding-block: 4px;
+    scrollbar-width: thin;
+  }
+  .nav-link { flex-shrink: 0; padding-block: 10px; }
+  .responsive-sticky { position: static !important; }
+}
+
+@media (max-width: 1024px) {
+  .responsive-split { grid-template-columns: minmax(0, 1fr) !important; }
+  .responsive-cards, .products-grid-tall, .products-grid-wide {
+    grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
+    gap: 20px !important;
+  }
+  .responsive-row { flex-wrap: wrap; gap: 12px !important; }
+  .upload-layout { margin-top: 32px !important; }
+  .upload-photo-grid { grid-template-columns: repeat(3, minmax(0, 1fr)) !important; }
+  .account-page aside > div { flex-direction: row !important; flex-wrap: wrap; }
+  .shop-page .responsive-row > div { flex-wrap: wrap; }
+  .filter-popover { width: min(320px, calc(100vw - 48px)) !important; }
+  .studio-preview-pages { grid-template-columns: 44px minmax(0, 1fr) 44px !important; gap: 8px !important; padding-inline: 12px !important; }
+  .studio-preview-pages > button { width: 44px !important; height: 44px !important; }
+}
+
+@media (max-width: 767px) {
+  .container, .container-narrow { padding-inline: 16px; }
+  .nav-inner { padding: 12px 16px; }
+  .nav-actions > .btn { display: none; } /* Shop remains available in the navigation. */
+  .nav-actions .icon-btn { width: 40px; height: 44px; }
+  .nav .marquee { padding-block: 8px; }
+  .nav .marquee-item { font-size: 11px; }
+  .display { font-size: clamp(36px, 10vw, 64px) !important; overflow-wrap: anywhere; }
+  .headline { font-size: clamp(28px, 7.5vw, 44px) !important; overflow-wrap: anywhere; }
+  .lede { font-size: 16px !important; }
+  [data-page] > div > section { padding-block: 36px !important; }
+  .responsive-columns { grid-template-columns: minmax(0, 1fr) !important; gap: 24px !important; }
+  .responsive-columns > .field { grid-column: auto !important; }
+  .responsive-row { row-gap: 12px !important; }
+  .responsive-row .input { flex-basis: 180px !important; }
+  .responsive-item { grid-template-columns: minmax(0, 1fr) !important; gap: 16px !important; }
+  .responsive-item > div:first-child { max-width: 240px; }
+  .responsive-item > div:last-child { text-align: left !important; }
+  .responsive-steps { gap: 10px !important; grid-template-columns: 48px minmax(0, 1fr) !important; }
+  .confirmation-page .responsive-steps { grid-template-columns: 72px 20px minmax(0, 1fr) !important; }
+  .responsive-timeline {
+    grid-auto-flow: column;
+    grid-template-columns: none !important;
+    grid-auto-columns: minmax(94px, 1fr);
+    overflow-x: auto;
+    padding-bottom: 12px;
+  }
+  .card { padding: 20px !important; }
+  .card.responsive-item { padding: 16px !important; }
+  .card.lift { overflow: hidden; }
+  .btn { min-height: 44px; padding: 12px 16px; white-space: normal; text-align: center; }
+  .input, .select, .textarea { font-size: 16px !important; }
+  .footer { margin-top: 48px; padding: 44px 0 24px; }
+  .footer-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 28px 20px; }
+  .footer-grid > :first-child { grid-column: 1 / -1; }
+  .footer-bottom { flex-wrap: wrap; align-items: flex-start; gap: 16px; margin-top: 32px; }
+  .footer-bottom > div { flex-wrap: wrap; gap: 12px !important; }
+  .filter-popover { position: fixed !important; top: auto !important; bottom: 16px; right: 16px !important; left: 16px; width: auto !important; max-height: 75dvh; overflow-y: auto; }
+  .upload-photo-grid { grid-template-columns: repeat(2, minmax(0, 1fr)) !important; }
+  .upload-page .upload-layout { margin-top: 28px !important; }
+  .upload-page .upload-layout > div > div { max-width: 100%; }
+  .upload-page .upload-layout > div > div > div:first-child { flex-wrap: wrap; gap: 10px; }
+  .studio-workspace {
+    grid-template-columns: minmax(0, 1fr) !important;
+    grid-template-areas: "rail" "canvas" "library" "inspector";
+  }
+  .studio-topbar { padding: 12px !important; }
+  .studio-topbar > div { width: 100%; gap: 8px !important; }
+  .studio-topbar input { width: auto !important; flex: 1 1 140px; }
+  .studio-topbar button { min-height: 44px; }
+  .studio-topbar .btn { font-size: 12px; padding: 10px 12px; }
+  .studio-canvas { height: 380px; padding: 56px 16px 76px !important; }
+  .studio-canvas > .icon-btn { top: auto !important; bottom: 12px; transform: none !important; z-index: 2; }
+  .studio-canvas > .icon-btn:first-child { left: auto !important; right: 64px; }
+  .studio-library, .studio-inspector { max-height: 340px; border-top: 1px solid rgba(255,255,255,.12); padding: 16px !important; }
+  .studio-preview > :first-child { height: auto !important; min-height: 66px; padding: 12px 16px !important; }
+  .studio-preview > :first-child > div { min-width: 0; overflow-wrap: anywhere; }
+  .studio-preview-pages { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) !important; grid-template-rows: minmax(0, 1fr) 48px; padding: 24px 16px !important; }
+  .studio-preview-book { grid-column: 1 / -1; grid-row: 1; width: 100% !important; }
+  .studio-preview-pages > button { grid-row: 2; }
+  .studio-preview-cover { width: min(70vw, 50dvh, 430px) !important; }
+  .admin-job-actions-col { position: static; box-shadow: none; }
+  .admin-job-actions .btn { height: auto; min-height: 44px; }
+  .admin-job-status-select { min-height: 44px; }
+  .twk-panel { max-width: calc(100vw - 24px); max-height: calc(100dvh - 24px); }
+}
+
+@media (max-width: 480px) {
+  .responsive-cards, .products-grid-tall, .products-grid-wide { grid-template-columns: minmax(0, 1fr) !important; }
+  .admin-page .responsive-cards { grid-template-columns: repeat(2, minmax(0, 1fr)) !important; }
+  .studio-canvas { height: 320px; }
+  .studio-preview-cover { max-width: 90%; }
+}
+
+@media (pointer: coarse) {
+  .icon-btn { min-width: 44px; min-height: 44px; }
+  button.tag, .nav-link, .studio-app button { min-height: 44px; }
+  .studio-canvas button { min-width: 36px; }
+  .lift:hover { transform: none; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .marquee-track, .fade-in { animation: none; }
+  .btn, .lift { transition: none; }
+}
+
+/* A scrollable viewport keeps enlarged spreads reachable without moving tools. */
+.studio-canvas-viewport {
+  position: absolute;
+  inset: 64px 52px;
+  display: flex;
+  align-items: safe center;
+  justify-content: safe center;
+  overflow: auto;
+  overscroll-behavior: contain;
+}
+.studio-canvas-sized { position: relative; overflow: hidden; }
+.studio-filmstrip { max-width: 100%; flex-shrink: 0; }
+@media (max-width: 767px) {
+  .studio-canvas-viewport { inset: 56px 16px 76px; }
+  .studio-zoom { left: 12px !important; bottom: 12px !important; gap: 4px !important; padding: 4px 8px !important; }
+  .studio-zoom button { min-width: 28px; }
+  .hero-floating-photo { left: 8px !important; width: 40% !important; }
+  .hero-floating-note { right: 8px !important; max-width: 60% !important; padding: 12px !important; }
+  .hero-type-title { font-size: clamp(44px, 12vw, 90px) !important; }
+}

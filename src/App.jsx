@@ -36,7 +36,7 @@ const FALLBACK_PRODUCTS = [
   {
     slug: "heritage-grand",
     name: "Heritage Grand",
-    tagline: "Our largest, most considered album. Hand-bound in Jodhpur.",
+    tagline: "Our largest, most considered album. Hand-bound in India.",
     price: 599,
     sizes: ["12×12 in", "14×11 in"],
     pages: [40, 60, 80, 100],
@@ -667,7 +667,7 @@ function TopNav({ active, navigate, cartCount = 0 }) {
   return (
     <nav className="nav">
       <div className="nav-inner">
-        <div style={{ display: "flex", alignItems: "center", gap: 36 }}>
+        <div className="responsive-row" style={{ display: "flex", alignItems: "center", gap: 36 }}>
           <a className="logo" onClick={() => navigate("home")} style={{cursor:"pointer"}}>
             <Logo color="var(--ink)" />
           </a>
@@ -702,7 +702,7 @@ function TopNav({ active, navigate, cartCount = 0 }) {
 
 function Marquee() {
   const items = [
-    "Hand-bound in Jodhpur",
+    "Hand-bound in India",
     "Reviewed in Sydney",
     "Free shipping across Australia over $400",
     "Archival, museum-grade papers",
@@ -732,9 +732,9 @@ function Footer({ navigate }) {
               <Logo color="var(--bg)" />
             </div>
             <p style={{ fontSize: 14, lineHeight: 1.6, opacity: 0.75, maxWidth: 320, margin: 0 }}>
-              Safarnama is a small studio crafting heirloom photo books and albums between Sydney and Jodhpur. Every book is reviewed by hand before it travels.
+              Safarnama is a small studio crafting heirloom photo books and albums between Sydney and India. Every book is reviewed by hand before it travels.
             </p>
-            <div style={{ marginTop: 24, display: "flex", gap: 12 }}>
+            <div className="responsive-row" style={{ marginTop: 24, display: "flex", gap: 12 }}>
               {["instagram","pinterest","facebook"].map(s => (
                 <a key={s} className="icon-btn" style={{ color: "var(--bg)", border: "1px solid rgba(255,255,255,0.18)" }}>
                   <span style={{ fontSize: 11, letterSpacing: 0.06, textTransform:"capitalize" }}>{s[0]}</span>
@@ -774,14 +774,14 @@ function Footer({ navigate }) {
           <div className="footer-col">
             <h4>Newsletter</h4>
             <p style={{ fontSize: 13, opacity: 0.75, margin: "0 0 16px" }}>Quiet emails — new editions, studio notes, occasional offers.</p>
-            <div style={{ display: "flex", gap: 8 }}>
+            <div className="responsive-row" style={{ display: "flex", gap: 8 }}>
               <input className="input" placeholder="you@email.com" style={{ background: "rgba(255,255,255,0.08)", border: "1px solid rgba(255,255,255,0.18)", color: "var(--bg)" }} />
               <button className="btn btn-accent btn-sm">→</button>
             </div>
           </div>
         </div>
         <div className="footer-bottom">
-          <span>© 2026 Safarnama Studio Pty Ltd · ABN 12 345 678 901 · Made between Sydney & Jodhpur</span>
+          <span>© 2026 Safarnama Studio Pty Ltd · ABN 12 345 678 901 · Made between Sydney & India</span>
           <span style={{ display: "flex", gap: 18 }}>
             <a>Privacy</a><a>Terms</a><a>Accessibility</a>
           </span>
@@ -1384,11 +1384,11 @@ function HomePage({ navigate, tweaks }) {
       {/* TRUST STRIP */}
       <section style={{ padding: "32px 0", borderBottom: "1px solid var(--line)" }}>
         <div className="container">
-          <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", flexWrap: "wrap", gap: 24 }}>
+          <div className="responsive-row" style={{ display: "flex", justifyContent: "space-between", alignItems: "center", flexWrap: "wrap", gap: 24 }}>
             <span className="eyebrow">Trusted by 10,000+ Australian families</span>
-            <div style={{ display: "flex", gap: 36, alignItems: "center" }}>
+            <div className="responsive-row" style={{ display: "flex", gap: 36, alignItems: "center" }}>
               {REVIEW_SOURCES.map(r => (
-                <div key={r.name} style={{ display: "flex", alignItems: "center", gap: 10 }}>
+                <div className="responsive-row" key={r.name} style={{ display: "flex", alignItems: "center", gap: 10 }}>
                   <span style={{ width: 8, height: 8, background: r.dot, borderRadius: "50%" }}></span>
                   <span style={{ fontSize: 13 }}>{r.name}</span>
                   <Stars rating={r.rating} size={11} />
@@ -1403,7 +1403,7 @@ function HomePage({ navigate, tweaks }) {
       {/* COLLECTIONS */}
       <section style={{ padding: "100px 0" }}>
         <div className="container">
-          <div style={{ display: "flex", justifyContent: "space-between", alignItems: "end", marginBottom: 48 }}>
+          <div className="responsive-row" style={{ display: "flex", justifyContent: "space-between", alignItems: "end", marginBottom: 48 }}>
             <div>
               <span className="eyebrow">The Collection</span>
               <h2 className="headline" style={{ marginTop: 12, maxWidth: 640 }}>
@@ -1424,7 +1424,7 @@ function HomePage({ navigate, tweaks }) {
       <section style={{ padding: "0 0 100px" }}>
         <div className="container">
           <div className="surface" style={{ padding: 64, position: "relative", overflow: "hidden" }}>
-            <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 80, alignItems: "center" }}>
+            <div className="responsive-columns responsive-split" style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 80, alignItems: "center" }}>
               <div>
                 <span className="eyebrow">How it works</span>
                 <h2 className="headline" style={{ marginTop: 12, marginBottom: 24 }}>
@@ -1435,9 +1435,9 @@ function HomePage({ navigate, tweaks }) {
                     { n: "01", t: "Choose a book", d: "Begin with the shape, size and binding that suits your story." },
                     { n: "02", t: "Upload your photos", d: "We accept high-resolution files only — your album deserves the detail." },
                     { n: "03", t: "Design in our Studio", d: "Drag, drop, fine-tune. Or let us design it for you, free of charge." },
-                    { n: "04", t: "Reviewed, then made", d: "Our Sydney team proofs every order before it travels to Jodhpur." },
+                    { n: "04", t: "Reviewed, then made", d: "Our Sydney team proofs every order before it travels to India." },
                   ].map(s => (
-                    <div key={s.n} style={{ display: "grid", gridTemplateColumns: "60px 1fr", gap: 24, alignItems: "start", paddingBottom: 24, borderBottom: "1px solid var(--line)" }}>
+                    <div className="responsive-steps" key={s.n} style={{ display: "grid", gridTemplateColumns: "60px 1fr", gap: 24, alignItems: "start", paddingBottom: 24, borderBottom: "1px solid var(--line)" }}>
                       <div style={{ fontSize: 13, color: "var(--accent)", letterSpacing: 0.04, fontFeatureSettings: '"tnum"' }}>{s.n}</div>
                       <div>
                         <div style={{ fontSize: 18, marginBottom: 6 }}>{s.t}</div>
@@ -1459,7 +1459,7 @@ function HomePage({ navigate, tweaks }) {
       {/* CRAFT STORY */}
       <section style={{ padding: "0 0 100px" }}>
         <div className="container">
-          <div style={{ display: "grid", gridTemplateColumns: "1.2fr 1fr", gap: 80, alignItems: "center" }}>
+          <div className="responsive-columns responsive-split" style={{ display: "grid", gridTemplateColumns: "1.2fr 1fr", gap: 80, alignItems: "center" }}>
             <div style={{ position: "relative" }}>
               <div style={{ aspectRatio: "4/5", borderRadius: "var(--r-xl)", overflow: "hidden" }}>
                 <SmartImage src={STOCK.craftBindery} alt="bindery hands" className="img-fill" />
@@ -1474,7 +1474,7 @@ function HomePage({ navigate, tweaks }) {
                 A practice that<br/><em className="serif-italic">refuses to hurry.</em>
               </h2>
               <p className="lede" style={{ marginBottom: 16 }}>
-                In a small workshop in Jodhpur, six binders work in the same patient rhythm their families have for three generations — folding signatures, stitching spines, finishing covers in linen, leather and block-printed silk.
+                In a small workshop in India, six binders work in the same patient rhythm their families have for three generations — folding signatures, stitching spines, finishing covers in linen, leather and block-printed silk.
               </p>
               <p className="lede" style={{ marginBottom: 32 }}>
                 Each book is checked twice in Sydney before it ships, and again in Rajasthan before it travels. We don't rush. Neither should your memories.
@@ -1490,7 +1490,7 @@ function HomePage({ navigate, tweaks }) {
         <div className="container">
           <div style={{ background: "var(--ink)", color: "var(--bg)", borderRadius: "var(--r-xl)", padding: 64, position: "relative", overflow: "hidden" }}>
             <div style={{ position: "absolute", inset: 0, opacity: 0.5, background: "radial-gradient(800px 500px at 80% 20%, rgba(154,107,63,0.35), transparent), radial-gradient(700px 500px at 10% 90%, rgba(122,133,105,0.18), transparent)" }} />
-            <div style={{ position: "relative", display: "grid", gridTemplateColumns: "1fr 1.2fr", gap: 80, alignItems: "center" }}>
+            <div className="responsive-columns responsive-split" style={{ position: "relative", display: "grid", gridTemplateColumns: "1fr 1.2fr", gap: 80, alignItems: "center" }}>
               <div>
                 <span className="eyebrow" style={{ color: "var(--accent-2)" }}>Design Studio</span>
                 <h2 className="headline" style={{ marginTop: 12, marginBottom: 24, color: "var(--bg)" }}>
@@ -1499,7 +1499,7 @@ function HomePage({ navigate, tweaks }) {
                 <p className="lede" style={{ color: "rgba(244,239,230,0.75)", marginBottom: 32 }}>
                   Choose from over 40 spread layouts, autofill a draft from your photos, refine each page. Save and return any time. We design with you, not for you.
                 </p>
-                <div style={{ display: "flex", gap: 12 }}>
+                <div className="responsive-row" style={{ display: "flex", gap: 12 }}>
                   <button className="btn btn-accent" onClick={() => navigate("studio")}>Open the Studio</button>
                   <button className="btn btn-ghost" style={{ color: "var(--bg)", borderColor: "rgba(244,239,230,0.3)" }} onClick={() => navigate("about")}>Or, let us design it →</button>
                 </div>
@@ -1515,13 +1515,13 @@ function HomePage({ navigate, tweaks }) {
       {/* TESTIMONIALS */}
       <section style={{ padding: "0 0 120px" }}>
         <div className="container">
-          <div style={{ display: "flex", justifyContent: "space-between", alignItems: "end", marginBottom: 48 }}>
+          <div className="responsive-row" style={{ display: "flex", justifyContent: "space-between", alignItems: "end", marginBottom: 48 }}>
             <div>
               <span className="eyebrow">Letters from our families</span>
               <h2 className="headline" style={{ marginTop: 12 }}>What people say.</h2>
             </div>
           </div>
-          <div style={{ display: "grid", gridTemplateColumns: "repeat(3, 1fr)", gap: 24 }}>
+          <div className="responsive-cards" style={{ display: "grid", gridTemplateColumns: "repeat(3, 1fr)", gap: 24 }}>
             {TESTIMONIALS.map((t, i) => (
               <div key={i} className="card lift" style={{ padding: 32 }}>
                 <Stars rating={t.rating} size={14} />
@@ -1529,7 +1529,7 @@ function HomePage({ navigate, tweaks }) {
                   "{t.quote}"
                 </p>
                 <hr className="hr" />
-                <div style={{ marginTop: 20, display: "flex", justifyContent: "space-between" }}>
+                <div className="responsive-row" style={{ marginTop: 20, display: "flex", justifyContent: "space-between" }}>
                   <div>
                     <div style={{ fontSize: 14 }}>{t.author}</div>
                     <div style={{ fontSize: 12, color: "var(--muted)" }}>{t.location}</div>
@@ -1545,17 +1545,17 @@ function HomePage({ navigate, tweaks }) {
       {/* JOURNAL TEASER */}
       <section style={{ padding: "0 0 120px" }}>
         <div className="container">
-          <div style={{ display: "flex", justifyContent: "space-between", alignItems: "end", marginBottom: 48 }}>
+          <div className="responsive-row" style={{ display: "flex", justifyContent: "space-between", alignItems: "end", marginBottom: 48 }}>
             <div>
               <span className="eyebrow">From the Journal</span>
               <h2 className="headline" style={{ marginTop: 12 }}>Notes & essays.</h2>
             </div>
             <a className="btn btn-ghost" onClick={() => navigate("blog")}>All entries →</a>
           </div>
-          <div style={{ display: "grid", gridTemplateColumns: "1.4fr 1fr 1fr", gap: 24 }}>
+          <div className="responsive-cards" style={{ display: "grid", gridTemplateColumns: "1.4fr 1fr 1fr", gap: 24 }}>
             <ArticleCard featured title="A short history of the Indian photo album" excerpt="From hand-painted miniatures in the Mughal courts to the leather-bound family books of the 20th century — the keepsake has always belonged to us." image={STOCK.travelTaj} category="Heritage" date="Apr 2026" navigate={navigate} />
             <ArticleCard title="How to choose your photographs" excerpt="A guide to editing a wedding archive of 4,000 photos down to a 60-page album." image={STOCK.weddingFlowers} category="Guides" date="Mar 2026" navigate={navigate} />
-            <ArticleCard title="Inside our Jodhpur bindery" excerpt="A morning with the team who hand-stitch every book." image={STOCK.craft} category="Studio" date="Feb 2026" navigate={navigate} />
+            <ArticleCard title="Inside our India bindery" excerpt="A morning with the team who hand-stitch every book." image={STOCK.craft} category="Studio" date="Feb 2026" navigate={navigate} />
           </div>
         </div>
       </section>
@@ -1588,7 +1588,7 @@ function HeroImage({ navigate }) {
     <section style={{ position: "relative", padding: "60px 0 120px", overflow: "hidden" }}>
       <div className="gradient-blob" />
       <div className="container" style={{ position: "relative" }}>
-        <div style={{ display: "grid", gridTemplateColumns: "1.1fr 1fr", gap: 60, alignItems: "center" }}>
+        <div className="responsive-columns responsive-split" style={{ display: "grid", gridTemplateColumns: "1.1fr 1fr", gap: 60, alignItems: "center" }}>
           <div>
             <div style={{ display: "inline-flex", alignItems: "center", gap: 8, marginBottom: 28, padding: "8px 14px", borderRadius: "var(--r-pill)", background: "var(--bg-2)", border: "1px solid var(--line)" }}>
               <span className="dot-pulse" style={{ background: "var(--accent)" }}></span>
@@ -1600,16 +1600,16 @@ function HeroImage({ navigate }) {
               <em className="serif-italic" style={{ color: "var(--accent-deep)" }}>hand.</em>
             </h1>
             <p className="lede" style={{ marginTop: 32, marginBottom: 40, maxWidth: 520 }}>
-              Heirloom photo books and albums, made-to-order between Sydney and Jodhpur. Designed by you, in our studio. Reviewed by us, before they travel.
+              Heirloom photo books and albums, made-to-order between Sydney and India. Designed by you, in our studio. Reviewed by us, before they travel.
             </p>
-            <div style={{ display: "flex", gap: 12 }}>
+            <div className="responsive-row" style={{ display: "flex", gap: 12 }}>
               <button className="btn btn-primary btn-lg" onClick={() => navigate("shop")}>
                 Browse the collection
                 <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"><path d="M5 12h14M13 5l7 7-7 7"/></svg>
               </button>
               <button className="btn btn-ghost btn-lg" onClick={() => navigate("studio")}>Try the Studio</button>
             </div>
-            <div style={{ marginTop: 48, display: "flex", gap: 32, alignItems: "center" }}>
+            <div className="responsive-row" style={{ marginTop: 48, display: "flex", gap: 32, alignItems: "center" }}>
               <div>
                 <div style={{ fontSize: 24, letterSpacing: "-0.02em" }}>4.9</div>
                 <Stars rating={5} size={11} />
@@ -1631,11 +1631,11 @@ function HeroImage({ navigate }) {
             <div style={{ position: "absolute", inset: 0, borderRadius: "var(--r-xl)", overflow: "hidden", boxShadow: "0 40px 80px -20px rgba(60,40,20,0.3)" }}>
               <SmartImage src={STOCK.weddingCouple} alt="wedding couple" className="img-fill" />
             </div>
-            <div style={{ position: "absolute", left: -32, bottom: 32, width: 200, aspectRatio: "3/4", borderRadius: "var(--r-md)", overflow: "hidden", boxShadow: "0 30px 60px -20px rgba(0,0,0,0.3)", transform: "rotate(-4deg)", border: "8px solid white" }}>
+            <div className="hero-floating-photo" style={{ position: "absolute", left: -32, bottom: 32, width: 200, aspectRatio: "3/4", borderRadius: "var(--r-md)", overflow: "hidden", boxShadow: "0 30px 60px -20px rgba(0,0,0,0.3)", transform: "rotate(-4deg)", border: "8px solid white" }}>
               <SmartImage src={STOCK.weddingHenna} alt="henna" className="img-fill" />
             </div>
-            <div style={{ position: "absolute", right: -16, top: 60, padding: "16px 18px", background: "var(--paper)", borderRadius: "var(--r-md)", boxShadow: "0 20px 40px -10px rgba(0,0,0,0.15)", maxWidth: 220 }}>
-              <div style={{ display: "flex", alignItems: "center", gap: 10, marginBottom: 6 }}>
+            <div className="hero-floating-note" style={{ position: "absolute", right: -16, top: 60, padding: "16px 18px", background: "var(--paper)", borderRadius: "var(--r-md)", boxShadow: "0 20px 40px -10px rgba(0,0,0,0.15)", maxWidth: 220 }}>
+              <div className="responsive-row" style={{ display: "flex", alignItems: "center", gap: 10, marginBottom: 6 }}>
                 <span className="dot-pulse" style={{ background: "var(--ok)" }}></span>
                 <span style={{ fontSize: 11, letterSpacing: 0.04, textTransform:"uppercase", color: "var(--muted)" }}>Studio status</span>
               </div>
@@ -1654,18 +1654,18 @@ function HeroType({ navigate }) {
       <div className="container">
         <div style={{ textAlign: "center", maxWidth: 1100, margin: "0 auto" }}>
           <span className="eyebrow">Safarnama · est. Sydney 2019</span>
-          <h1 style={{ fontSize: "clamp(72px, 12vw, 200px)", lineHeight: 0.92, letterSpacing: "-0.05em", margin: "32px 0", fontWeight: 300 }}>
+          <h1 className="hero-type-title" style={{ fontSize: "clamp(72px, 12vw, 200px)", lineHeight: 0.92, letterSpacing: "-0.05em", margin: "32px 0", fontWeight: 300 }}>
             Stories,<br/>bound by <em className="serif-italic" style={{ color: "var(--accent-deep)" }}>hand.</em>
           </h1>
           <p className="lede" style={{ maxWidth: 560, margin: "0 auto 40px" }}>
-            Heirloom photo books and albums, made-to-order between Sydney and Jodhpur. Designed in our Studio. Reviewed before they travel.
+            Heirloom photo books and albums, made-to-order between Sydney and India. Designed in our Studio. Reviewed before they travel.
           </p>
-          <div style={{ display: "flex", gap: 12, justifyContent: "center" }}>
+          <div className="responsive-row" style={{ display: "flex", gap: 12, justifyContent: "center" }}>
             <button className="btn btn-primary btn-lg" onClick={() => navigate("shop")}>Browse the collection</button>
             <button className="btn btn-ghost btn-lg" onClick={() => navigate("studio")}>Try the Studio</button>
           </div>
         </div>
-        <div style={{ marginTop: 80, display: "grid", gridTemplateColumns: "1fr 1fr 1fr", gap: 24 }}>
+        <div className="responsive-cards" style={{ marginTop: 80, display: "grid", gridTemplateColumns: "1fr 1fr 1fr", gap: 24 }}>
           {[STOCK.weddingCouple, STOCK.craft, STOCK.weddingHenna].map((src, i) => (
             <div key={i} style={{ aspectRatio: i === 1 ? "1" : "3/4", borderRadius: "var(--r-lg)", overflow: "hidden", marginTop: i === 1 ? 0 : i === 0 ? 40 : 80 }}>
               <SmartImage src={src} alt="" className="img-fill" />
@@ -1692,7 +1692,7 @@ function ProductCard({ product, navigate, variant = "tall", index = 0 }) {
           </button>
         </div>
       </div>
-      <div style={{ padding: "20px 4px 0", display: "flex", justifyContent: "space-between", alignItems: "start", gap: 16 }}>
+      <div className="responsive-row" style={{ padding: "20px 4px 0", display: "flex", justifyContent: "space-between", alignItems: "start", gap: 16 }}>
         <div>
           <div style={{ fontSize: 11, color: "var(--muted)", letterSpacing: 0.06, textTransform: "uppercase", marginBottom: 6 }}>{product.tier}</div>
           <h3 style={{ fontSize: 20, margin: "0 0 4px", letterSpacing: "-0.015em", fontWeight: 500 }}>{product.name}</h3>
@@ -1703,7 +1703,7 @@ function ProductCard({ product, navigate, variant = "tall", index = 0 }) {
           <div style={{ fontSize: 11, color: "var(--muted)" }}>AUD</div>
         </div>
       </div>
-      <div style={{ padding: "12px 4px 0", display: "flex", gap: 6, alignItems: "center" }}>
+      <div className="responsive-row" style={{ padding: "12px 4px 0", display: "flex", gap: 6, alignItems: "center" }}>
         <Stars rating={product.rating} size={11} />
         <span style={{ fontSize: 12, color: "var(--muted)" }}>{product.rating} · {product.reviews}</span>
       </div>
@@ -1718,7 +1718,7 @@ function ArticleCard({ title, excerpt, image, category, date, featured, navigate
       <div style={{ aspectRatio: featured ? "4/3" : "3/2", borderRadius: "var(--r-lg)", overflow: "hidden", marginBottom: 20 }}>
         <SmartImage src={image} alt={title} className="img-fill" />
       </div>
-      <div style={{ display: "flex", gap: 12, alignItems: "center", marginBottom: 12 }}>
+      <div className="responsive-row" style={{ display: "flex", gap: 12, alignItems: "center", marginBottom: 12 }}>
         <span className="tag accent">{category}</span>
         <span style={{ fontSize: 12, color: "var(--muted)" }}>{date}</span>
       </div>
@@ -1797,12 +1797,12 @@ function ShopPage({ navigate, tweaks }) {
       {/* Header */}
       <section style={{ padding: "60px 0 40px" }}>
         <div className="container">
-          <div style={{ display: "flex", gap: 8, alignItems: "center", color: "var(--muted)", fontSize: 12, marginBottom: 24 }}>
+          <div className="responsive-row" style={{ display: "flex", gap: 8, alignItems: "center", color: "var(--muted)", fontSize: 12, marginBottom: 24 }}>
             <a onClick={() => navigate("home")} style={{ cursor: "pointer" }}>Home</a>
             <span>/</span>
             <span>Shop</span>
           </div>
-          <div style={{ display: "grid", gridTemplateColumns: "1fr auto", gap: 40, alignItems: "end" }}>
+          <div className="responsive-columns responsive-split" style={{ display: "grid", gridTemplateColumns: "1fr auto", gap: 40, alignItems: "end" }}>
             <div>
               <span className="eyebrow">The Collection</span>
               <h1 className="headline" style={{ marginTop: 12, maxWidth: 720 }}>
@@ -1815,14 +1815,14 @@ function ShopPage({ navigate, tweaks }) {
       </section>
 
       {/* Toolbar */}
-      <section style={{ padding: "20px 0 40px", borderTop: "1px solid var(--line)", borderBottom: "1px solid var(--line)", position: "sticky", top: 96, zIndex: 10, background: "rgba(244,239,230,0.92)", backdropFilter: "blur(10px)" }}>
-        <div className="container" style={{ display: "flex", justifyContent: "space-between", alignItems: "center", gap: 24 }}>
-          <div style={{ display: "flex", gap: 8, alignItems: "center" }}>
+      <section className="responsive-sticky" style={{ padding: "20px 0 40px", borderTop: "1px solid var(--line)", borderBottom: "1px solid var(--line)", position: "sticky", top: 96, zIndex: 10, background: "rgba(244,239,230,0.92)", backdropFilter: "blur(10px)" }}>
+        <div className="container responsive-row" style={{ display: "flex", justifyContent: "space-between", alignItems: "center", gap: 24 }}>
+          <div className="responsive-row" style={{ display: "flex", gap: 8, alignItems: "center" }}>
             {tiers.map(t => (
               <button key={t} className={`tag ${filters.tier === t ? "dark" : ""}`} style={{ cursor: "pointer", padding: "8px 14px" }} onClick={() => setFilters({...filters, tier: t})}>{t}</button>
             ))}
           </div>
-          <div style={{ display: "flex", gap: 16, alignItems: "center" }}>
+          <div className="responsive-row" style={{ display: "flex", gap: 16, alignItems: "center" }}>
             <FilterPopover />
             <select className="select" style={{ width: "auto", padding: "8px 14px", fontSize: 13 }} value={filters.sort} onChange={e => setFilters({...filters, sort: e.target.value})}>
               <option>Featured</option>
@@ -1872,7 +1872,7 @@ function FilterPopover() {
         Filter
       </button>
       {open && (
-        <div className="card fade-in" style={{ position: "absolute", top: "calc(100% + 8px)", right: 0, width: 320, padding: 20, zIndex: 20, boxShadow: "0 20px 50px -10px rgba(0,0,0,0.15)" }}>
+        <div className="card fade-in filter-popover" style={{ position: "absolute", top: "calc(100% + 8px)", right: 0, width: 320, padding: 20, zIndex: 20, boxShadow: "0 20px 50px -10px rgba(0,0,0,0.15)" }}>
           {[
             { label: "Cover material", opts: ["Linen", "Full-grain leather", "Block-printed silk", "Vegan-leather"] },
             { label: "Paper", opts: ["Matte 200gsm", "Pearl 250gsm", "Cotton rag 300gsm"] },
@@ -1880,12 +1880,12 @@ function FilterPopover() {
           ].map(s => (
             <div key={s.label} style={{ marginBottom: 20 }}>
               <div style={{ fontSize: 12, color: "var(--muted)", letterSpacing: 0.04, textTransform: "uppercase", marginBottom: 10 }}>{s.label}</div>
-              <div style={{ display: "flex", flexWrap: "wrap", gap: 6 }}>
+              <div className="responsive-row" style={{ display: "flex", flexWrap: "wrap", gap: 6 }}>
                 {s.opts.map(o => <button key={o} className="tag" style={{ cursor: "pointer" }}>{o}</button>)}
               </div>
             </div>
           ))}
-          <div style={{ display: "flex", gap: 8, marginTop: 8 }}>
+          <div className="responsive-row" style={{ display: "flex", gap: 8, marginTop: 8 }}>
             <button className="btn btn-ghost btn-sm" style={{ flex: 1 }} onClick={() => setOpen(false)}>Reset</button>
             <button className="btn btn-primary btn-sm" style={{ flex: 1 }} onClick={() => setOpen(false)}>Apply</button>
           </div>
@@ -1897,7 +1897,7 @@ function FilterPopover() {
 
 function ProductRow({ product, navigate }) {
   return (
-    <div className="card lift" style={{ display: "grid", gridTemplateColumns: "240px 1fr auto", gap: 28, padding: 16, alignItems: "center", cursor: "pointer" }} onClick={() => navigate("product", { slug: product.slug })}>
+    <div className="card lift responsive-item" style={{ display: "grid", gridTemplateColumns: "240px 1fr auto", gap: 28, padding: 16, alignItems: "center", cursor: "pointer" }} onClick={() => navigate("product", { slug: product.slug })}>
       <div style={{ aspectRatio: "4/3", borderRadius: "var(--r-md)", overflow: "hidden" }}>
         <SmartImage src={product.image} className="img-fill" />
       </div>
@@ -1905,7 +1905,7 @@ function ProductRow({ product, navigate }) {
         <div style={{ fontSize: 11, color: "var(--muted)", letterSpacing: 0.06, textTransform: "uppercase", marginBottom: 6 }}>{product.tier}</div>
         <h3 style={{ fontSize: 22, margin: "0 0 6px", letterSpacing: "-0.015em" }}>{product.name}</h3>
         <p style={{ fontSize: 14, color: "var(--ink-3)", margin: "0 0 12px" }}>{product.tagline}</p>
-        <div style={{ display: "flex", gap: 16, fontSize: 12, color: "var(--muted)" }}>
+        <div className="responsive-row" style={{ display: "flex", gap: 16, fontSize: 12, color: "var(--muted)" }}>
           <span>{product.sizes.join(" · ")}</span>
           <span>·</span>
           <span>{product.pages[0]}–{product.pages[product.pages.length-1]} pages</span>
@@ -2016,7 +2016,7 @@ function ProductPage({ navigate, params, onAddToCart }) {
     <div className="product-page">
       <section style={{ padding: "40px 0" }}>
         <div className="container">
-          <div style={{ display: "flex", gap: 8, alignItems: "center", color: "var(--muted)", fontSize: 12, marginBottom: 32 }}>
+          <div className="responsive-row" style={{ display: "flex", gap: 8, alignItems: "center", color: "var(--muted)", fontSize: 12, marginBottom: 32 }}>
             <a onClick={() => navigate("home")} style={{ cursor: "pointer" }}>Home</a>
             <span>/</span>
             <a onClick={() => navigate("shop")} style={{ cursor: "pointer" }}>Shop</a>
@@ -2024,14 +2024,14 @@ function ProductPage({ navigate, params, onAddToCart }) {
             <span>{product.name}</span>
           </div>
 
-          <div style={{ display: "grid", gridTemplateColumns: "1.2fr 1fr", gap: 80 }}>
+          <div className="responsive-columns responsive-split" style={{ display: "grid", gridTemplateColumns: "1.2fr 1fr", gap: 80 }}>
             {/* Gallery */}
             <div>
               <div style={{ aspectRatio: "1", borderRadius: "var(--r-xl)", overflow: "hidden", marginBottom: 16, position: "relative" }}>
                 <SmartImage src={product.images[activeImg]} alt={product.name} className="img-fill" />
                 {product.badge && <span className="tag dark" style={{ position: "absolute", top: 24, left: 24 }}>{product.badge}</span>}
               </div>
-              <div style={{ display: "grid", gridTemplateColumns: `repeat(${product.images.length}, 1fr)`, gap: 12 }}>
+              <div className="product-thumbnails" style={{ display: "grid", gridTemplateColumns: `repeat(${product.images.length}, 1fr)`, gap: 12 }}>
                 {product.images.map((img, i) => (
                   <button key={i} onClick={() => setActiveImg(i)} style={{ aspectRatio: "1", borderRadius: "var(--r-md)", overflow: "hidden", border: i === activeImg ? "2px solid var(--ink)" : "2px solid transparent", padding: 0, background: "transparent" }}>
                     <SmartImage src={img} className="img-fill" />
@@ -2041,12 +2041,12 @@ function ProductPage({ navigate, params, onAddToCart }) {
             </div>
 
             {/* Configurator */}
-            <div style={{ position: "sticky", top: 120, alignSelf: "start" }}>
-              <div style={{ fontSize: 11, color: "var(--accent-deep)", letterSpacing: 0.06, textTransform: "uppercase", marginBottom: 10 }}>{product.tier} · Hand-bound in Jodhpur</div>
+            <div className="responsive-sticky" style={{ position: "sticky", top: 120, alignSelf: "start" }}>
+              <div style={{ fontSize: 11, color: "var(--accent-deep)", letterSpacing: 0.06, textTransform: "uppercase", marginBottom: 10 }}>{product.tier} · Hand-bound in India</div>
               <h1 className="headline" style={{ marginBottom: 14, fontSize: "clamp(36px, 4vw, 52px)" }}>{product.name}</h1>
               <p className="lede" style={{ marginBottom: 20 }}>{product.tagline}</p>
 
-              <div style={{ display: "flex", alignItems: "center", gap: 14, marginBottom: 28, paddingBottom: 28, borderBottom: "1px solid var(--line)" }}>
+              <div className="responsive-row" style={{ display: "flex", alignItems: "center", gap: 14, marginBottom: 28, paddingBottom: 28, borderBottom: "1px solid var(--line)" }}>
                 <Stars rating={product.rating} size={14} />
                 <span style={{ fontSize: 13 }}>{product.rating} · {product.reviews} reviews</span>
                 <span style={{ fontSize: 13, color: "var(--muted)" }}>·</span>
@@ -2062,7 +2062,7 @@ function ProductPage({ navigate, params, onAddToCart }) {
                 qty={qty} setQty={setQty}
               />
 
-              <div style={{ marginTop: 32, padding: 24, background: "var(--bg-2)", borderRadius: "var(--r-md)", display: "flex", justifyContent: "space-between", alignItems: "center" }}>
+              <div className="responsive-row" style={{ marginTop: 32, padding: 24, background: "var(--bg-2)", borderRadius: "var(--r-md)", display: "flex", justifyContent: "space-between", alignItems: "center" }}>
                 <div>
                   <div style={{ fontSize: 12, color: "var(--muted)", letterSpacing: 0.04, textTransform: "uppercase" }}>Total</div>
                   <div style={{ fontSize: 36, letterSpacing: "-0.025em", lineHeight: 1, marginTop: 6 }}>{formatCurrency(total, product.currency)}<span style={{ fontSize: 14, color: "var(--muted)", marginLeft: 6 }}>{product.currency || "AUD"}</span></div>
@@ -2079,7 +2079,7 @@ function ProductPage({ navigate, params, onAddToCart }) {
                 </div>
               </div>
               {added && (
-                <div className="fade-in" style={{ marginTop: 12, padding: "12px 14px", border: "1px solid var(--line-2)", borderRadius: "var(--r-md)", background: "var(--paper)", display: "flex", gap: 10, alignItems: "start", fontSize: 13, color: "var(--ink-3)" }}>
+                <div className="fade-in responsive-row" style={{ marginTop: 12, padding: "12px 14px", border: "1px solid var(--line-2)", borderRadius: "var(--r-md)", background: "var(--paper)", display: "flex", gap: 10, alignItems: "start", fontSize: 13, color: "var(--ink-3)" }}>
                   <span style={{ width: 20, height: 20, borderRadius: "50%", background: "var(--ok)", color: "white", display: "inline-flex", alignItems: "center", justifyContent: "center", flexShrink: 0, fontSize: 12 }}>✓</span>
                   <div>
                     <strong style={{ color: "var(--ink)" }}>Added to cart.</strong>
@@ -2088,20 +2088,20 @@ function ProductPage({ navigate, params, onAddToCart }) {
                 </div>
               )}
 
-              <div style={{ marginTop: 24, display: "grid", gridTemplateColumns: "1fr 1fr", gap: 12, fontSize: 13, color: "var(--ink-3)" }}>
-                <div style={{ display: "flex", gap: 10, alignItems: "start" }}>
+              <div className="responsive-columns" style={{ marginTop: 24, display: "grid", gridTemplateColumns: "1fr 1fr", gap: 12, fontSize: 13, color: "var(--ink-3)" }}>
+                <div className="responsive-row" style={{ display: "flex", gap: 10, alignItems: "start" }}>
                   <span style={{ marginTop: 2 }}>✓</span>
                   <div><strong>Free shipping</strong><br/><span style={{ color: "var(--muted)", fontSize: 12 }}>Across Australia, orders $400+</span></div>
                 </div>
-                <div style={{ display: "flex", gap: 10, alignItems: "start" }}>
+                <div className="responsive-row" style={{ display: "flex", gap: 10, alignItems: "start" }}>
                   <span style={{ marginTop: 2 }}>✓</span>
                   <div><strong>4–6 week production</strong><br/><span style={{ color: "var(--muted)", fontSize: 12 }}>From upload to your door</span></div>
                 </div>
-                <div style={{ display: "flex", gap: 10, alignItems: "start" }}>
+                <div className="responsive-row" style={{ display: "flex", gap: 10, alignItems: "start" }}>
                   <span style={{ marginTop: 2 }}>✓</span>
                   <div><strong>Reviewed by hand</strong><br/><span style={{ color: "var(--muted)", fontSize: 12 }}>By our Sydney team, before printing</span></div>
                 </div>
-                <div style={{ display: "flex", gap: 10, alignItems: "start" }}>
+                <div className="responsive-row" style={{ display: "flex", gap: 10, alignItems: "start" }}>
                   <span style={{ marginTop: 2 }}>✓</span>
                   <div><strong>Lifetime binding</strong><br/><span style={{ color: "var(--muted)", fontSize: 12 }}>Repaired free, forever</span></div>
                 </div>
@@ -2114,12 +2114,12 @@ function ProductPage({ navigate, params, onAddToCart }) {
       {/* Details accordions */}
       <section style={{ padding: "60px 0 100px" }}>
         <div className="container-narrow">
-          <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 80 }}>
+          <div className="responsive-columns responsive-split" style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 80 }}>
             <div>
               <span className="eyebrow">In detail</span>
               <h2 className="headline" style={{ marginTop: 12, marginBottom: 32, fontSize: "clamp(32px, 3.4vw, 44px)" }}>The making of the {product.name}.</h2>
               <p style={{ fontSize: 15, lineHeight: 1.6, color: "var(--ink-3)", marginBottom: 16 }}>
-                Each {product.name} is hand-bound by our six-person team in Jodhpur. We fold the signatures by hand, sew the spine on a French frame, and finish the cover in your chosen material before pressing it for 24 hours.
+                Each {product.name} is hand-bound by our six-person team in India. We fold the signatures by hand, sew the spine on a French frame, and finish the cover in your chosen material before pressing it for 24 hours.
               </p>
               <p style={{ fontSize: 15, lineHeight: 1.6, color: "var(--ink-3)" }}>
                 The paper is sourced from a small mill in Coimbatore, archival-grade and acid-free, so your photographs hold their colour for a hundred years. The result lies perfectly flat — no spine break, no compromise across the gutter.
@@ -2156,17 +2156,17 @@ function Configurator({ product, size, setSize, pages, setPages, cover, setCover
   return (
     <div style={{ display: "flex", flexDirection: "column", gap: 24 }}>
       <ConfigGroup label="Size">
-        <div style={{ display: "flex", gap: 8, flexWrap: "wrap" }}>
+        <div className="responsive-row" style={{ display: "flex", gap: 8, flexWrap: "wrap" }}>
           {product.sizes.map(s => <ConfigPill key={s} active={size === s} onClick={() => setSize(s)}>{s}</ConfigPill>)}
         </div>
       </ConfigGroup>
       <ConfigGroup label="Pages">
-        <div style={{ display: "flex", gap: 8, flexWrap: "wrap" }}>
+        <div className="responsive-row" style={{ display: "flex", gap: 8, flexWrap: "wrap" }}>
           {product.pages.map(p => <ConfigPill key={p} active={pages === p} onClick={() => setPages(p)}>{p} pages</ConfigPill>)}
         </div>
       </ConfigGroup>
       <ConfigGroup label="Cover">
-        <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 8 }}>
+        <div className="responsive-columns" style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 8 }}>
           {product.cover.map(c => (
             <button key={c} onClick={() => setCover(c)} className={cover === c ? "" : ""} style={{ padding: "14px 16px", borderRadius: "var(--r-md)", border: cover === c ? "1.5px solid var(--ink)" : "1px solid var(--line-2)", background: cover === c ? "var(--bg-2)" : "var(--paper)", textAlign: "left", cursor: "pointer", display: "flex", alignItems: "center", gap: 12 }}>
               <span style={{ width: 24, height: 24, borderRadius: 6, background: c.includes("leather") ? "#6F4A2A" : c.includes("silk") || c.includes("Brocade") ? "#7A2A2A" : c.includes("cotton") ? "#9A6B3F" : "#E4DBC9", flexShrink: 0 }}></span>
@@ -2176,7 +2176,7 @@ function Configurator({ product, size, setSize, pages, setPages, cover, setCover
         </div>
       </ConfigGroup>
       <ConfigGroup label="Paper">
-        <div style={{ display: "flex", gap: 8, flexWrap: "wrap" }}>
+        <div className="responsive-row" style={{ display: "flex", gap: 8, flexWrap: "wrap" }}>
           {product.paper.map(p => <ConfigPill key={p} active={paper === p} onClick={() => setPaper(p)}>{p}</ConfigPill>)}
         </div>
       </ConfigGroup>
@@ -2265,7 +2265,7 @@ function CartPage({ navigate, items, setItems }) {
     <div className="cart-page">
       <section style={{ padding: "60px 0 100px" }}>
         <div className="container">
-          <div style={{ display: "flex", justifyContent: "space-between", alignItems: "end", marginBottom: 40 }}>
+          <div className="responsive-row" style={{ display: "flex", justifyContent: "space-between", alignItems: "end", marginBottom: 40 }}>
             <div>
               <span className="eyebrow">Your projects</span>
               <h1 className="headline" style={{ marginTop: 12 }}>Cart · {totalItems} {totalItems === 1 ? "book" : "books"} in progress.</h1>
@@ -2273,7 +2273,7 @@ function CartPage({ navigate, items, setItems }) {
             <a className="btn btn-ghost" onClick={() => navigate("shop")}>← Continue shopping</a>
           </div>
 
-          <div style={{ display: "grid", gridTemplateColumns: "1fr 380px", gap: 60 }}>
+          <div className="responsive-columns responsive-split" style={{ display: "grid", gridTemplateColumns: "1fr 380px", gap: 60 }}>
             <div style={{ display: "flex", flexDirection: "column", gap: 16 }}>
               {items.length ? (
                 <>
@@ -2281,7 +2281,7 @@ function CartPage({ navigate, items, setItems }) {
                     <CartItem key={item.id} item={item} navigate={navigate} setItems={setItems} items={items} />
                   ))}
 
-                  <div style={{ marginTop: 24, padding: 24, background: "var(--bg-2)", borderRadius: "var(--r-md)", display: "flex", gap: 16, alignItems: "center" }}>
+                  <div className="responsive-row" style={{ marginTop: 24, padding: 24, background: "var(--bg-2)", borderRadius: "var(--r-md)", display: "flex", gap: 16, alignItems: "center" }}>
                     <div style={{ width: 44, height: 44, borderRadius: "50%", background: "var(--accent)", color: "white", display: "flex", alignItems: "center", justifyContent: "center", fontSize: 18 }}>✦</div>
                     <div style={{ flex: 1 }}>
                       <div style={{ fontSize: 15, marginBottom: 2 }}>Add a personalised slipcase to any Heritage book</div>
@@ -2302,7 +2302,7 @@ function CartPage({ navigate, items, setItems }) {
               )}
             </div>
 
-            <aside style={{ position: "sticky", top: 120, alignSelf: "start" }}>
+            <aside className="responsive-sticky" style={{ position: "sticky", top: 120, alignSelf: "start" }}>
               <div className="card" style={{ padding: 28 }}>
                 <h3 style={{ fontSize: 18, margin: "0 0 20px", letterSpacing: "-0.015em" }}>Order summary</h3>
                 <div style={{ display: "flex", flexDirection: "column", gap: 10, fontSize: 14, marginBottom: 20 }}>
@@ -2311,7 +2311,7 @@ function CartPage({ navigate, items, setItems }) {
                   <SummaryRow label="Estimated GST" value="Included" />
                 </div>
                 <div style={{ paddingTop: 20, borderTop: "1px solid var(--line)", marginBottom: 24 }}>
-                  <div style={{ display: "flex", justifyContent: "space-between", alignItems: "baseline" }}>
+                  <div className="responsive-row" style={{ display: "flex", justifyContent: "space-between", alignItems: "baseline" }}>
                     <span style={{ fontSize: 14 }}>Total</span>
                     <div style={{ textAlign: "right" }}>
                       <div style={{ fontSize: 32, letterSpacing: "-0.025em", lineHeight: 1 }}>{formatCurrency(total)}</div>
@@ -2320,7 +2320,7 @@ function CartPage({ navigate, items, setItems }) {
                   </div>
                 </div>
                 <div style={{ marginBottom: 20 }}>
-                  <div style={{ display: "flex", gap: 8 }}>
+                  <div className="responsive-row" style={{ display: "flex", gap: 8 }}>
                     <input className="input" placeholder="Promo code" style={{ flex: 1 }} />
                     <button className="btn btn-ghost">Apply</button>
                   </div>
@@ -2339,7 +2339,7 @@ function CartPage({ navigate, items, setItems }) {
                   {checkoutLoading && <span className="spinner" aria-hidden="true"></span>}
                   {checkoutLoading ? "Opening Shopify checkout..." : "Proceed to Shopify checkout →"}
                 </button>
-                <div style={{ marginTop: 16, display: "flex", justifyContent: "center", gap: 14, fontSize: 11, color: "var(--muted)" }}>
+                <div className="responsive-row" style={{ marginTop: 16, display: "flex", justifyContent: "center", gap: 14, fontSize: 11, color: "var(--muted)" }}>
                   <span>🔒 Secure checkout</span>
                   <span>·</span>
                   <span>Shopify</span>
@@ -2349,7 +2349,7 @@ function CartPage({ navigate, items, setItems }) {
               </div>
 
               <div style={{ marginTop: 20, padding: 20, fontSize: 12, color: "var(--ink-3)", lineHeight: 1.6 }}>
-                <strong style={{ color: "var(--ink)" }}>Made-to-order in Jodhpur.</strong><br/>
+                <strong style={{ color: "var(--ink)" }}>Made-to-order in India.</strong><br/>
                 Production begins after Sydney review. Allow 4–6 weeks before dispatch.
               </div>
             </aside>
@@ -2365,7 +2365,7 @@ function CartItem({ item, navigate, setItems, items }) {
   const statusColor = item.status === "Designed" ? "var(--ok)" : item.status === "In studio" || isTeamDesign ? "var(--accent)" : "var(--muted)";
   const designSummary = isTeamDesign ? `${item.professionalDesignRequest?.assets?.length || 0} uploaded photos · team design requested` : item.albumDesign ? `${item.albumDesign.spreadCount} spreads · ${item.albumDesign.pageCount} pages` : "No saved design";
   return (
-    <div className="card" style={{ padding: 24, display: "grid", gridTemplateColumns: "120px 1fr auto", gap: 24 }}>
+    <div className="card responsive-item" style={{ padding: 24, display: "grid", gridTemplateColumns: "120px 1fr auto", gap: 24 }}>
       <div style={{ aspectRatio: "1", borderRadius: "var(--r-md)", overflow: "hidden" }}>
         <SmartImage src={item.thumb} className="img-fill" />
       </div>
@@ -2373,7 +2373,7 @@ function CartItem({ item, navigate, setItems, items }) {
         <div style={{ fontSize: 11, color: "var(--muted)", letterSpacing: 0.06, textTransform: "uppercase", marginBottom: 4 }}>{item.tier || "Album"} · {item.project}</div>
         <h3 style={{ fontSize: 20, margin: "0 0 6px", letterSpacing: "-0.015em" }}>{item.name}</h3>
         <div style={{ fontSize: 13, color: "var(--ink-3)", marginBottom: 14 }}>{item.config}</div>
-        <div style={{ display: "flex", flexWrap: "wrap", gap: 6, marginBottom: 16 }}>
+        <div className="responsive-row" style={{ display: "flex", flexWrap: "wrap", gap: 6, marginBottom: 16 }}>
           {[
             item.details?.size,
             item.details?.pages ? `${item.details.pages} pages` : "",
@@ -2383,12 +2383,12 @@ function CartItem({ item, navigate, setItems, items }) {
             <span key={detail} className="tag" style={{ fontSize: 11 }}>{detail}</span>
           ))}
         </div>
-        <div style={{ display: "flex", alignItems: "center", gap: 8, marginBottom: 16 }}>
+        <div className="responsive-row" style={{ display: "flex", alignItems: "center", gap: 8, marginBottom: 16 }}>
           <span style={{ width: 6, height: 6, borderRadius: "50%", background: statusColor }}></span>
           <span style={{ fontSize: 12, color: statusColor }}>{item.status}</span>
           <span style={{ fontSize: 12, color: "var(--muted)" }}>· {designSummary}</span>
         </div>
-        <div style={{ display: "flex", gap: 8 }}>
+        <div className="responsive-row" style={{ display: "flex", gap: 8 }}>
           {!isTeamDesign && (
             <button className="btn btn-ghost btn-sm" onClick={() => navigate("studio", { slug: item.slug, cartItemId: item.id })}>Edit design</button>
           )}
@@ -2413,7 +2413,7 @@ function CartItem({ item, navigate, setItems, items }) {
 
 function SummaryRow({ label, value, note }) {
   return (
-    <div style={{ display: "flex", justifyContent: "space-between", alignItems: "baseline" }}>
+    <div className="responsive-row" style={{ display: "flex", justifyContent: "space-between", alignItems: "baseline" }}>
       <span style={{ color: "var(--ink-3)" }}>{label}</span>
       <span style={{ textAlign: "right" }}>
         {value}
@@ -2441,14 +2441,14 @@ function CheckoutPage({ navigate, items = [] }) {
     <div className="checkout-page">
       <section style={{ padding: "40px 0 120px" }}>
         <div className="container">
-          <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: 40 }}>
+          <div className="responsive-row" style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: 40 }}>
             <a onClick={() => navigate("home")} style={{ height: 22, cursor: "pointer" }}><Logo /></a>
-            <div style={{ display: "flex", gap: 8, alignItems: "center", fontSize: 12, color: "var(--muted)" }}>
+            <div className="responsive-row" style={{ display: "flex", gap: 8, alignItems: "center", fontSize: 12, color: "var(--muted)" }}>
               <span>🔒 Secure checkout</span>
             </div>
           </div>
 
-          <div style={{ display: "flex", gap: 28, alignItems: "center", marginBottom: 48 }}>
+          <div className="responsive-row" style={{ display: "flex", gap: 28, alignItems: "center", marginBottom: 48 }}>
             {[
               { id: "delivery", n: 1, label: "Delivery & gift note" },
               { id: "payment", n: 2, label: "Payment" },
@@ -2464,7 +2464,7 @@ function CheckoutPage({ navigate, items = [] }) {
             ))}
           </div>
 
-          <div style={{ display: "grid", gridTemplateColumns: "1fr 380px", gap: 60 }}>
+          <div className="responsive-columns responsive-split" style={{ display: "grid", gridTemplateColumns: "1fr 380px", gap: 60 }}>
             <div>
               {step === "delivery" && (
                 <DeliveryStep delivery={delivery} setDelivery={setDelivery} special={special} setSpecial={setSpecial} shipping={shipping} setShipping={setShipping} onNext={() => setStep("payment")} />
@@ -2473,12 +2473,12 @@ function CheckoutPage({ navigate, items = [] }) {
               {step === "review" && <ReviewStep delivery={delivery} special={special} shipping={shipping} onBack={() => setStep("payment")} onPlace={() => navigate("confirmation")} />}
             </div>
 
-            <aside style={{ position: "sticky", top: 40, alignSelf: "start" }}>
+            <aside className="responsive-sticky" style={{ position: "sticky", top: 40, alignSelf: "start" }}>
               <div className="card" style={{ padding: 24 }}>
                 <div style={{ fontSize: 12, color: "var(--muted)", letterSpacing: 0.06, textTransform: "uppercase", marginBottom: 16 }}>{totalItems} {totalItems === 1 ? "book" : "books"} in your order</div>
                 {items.length ? (
                   items.map((b) => (
-                    <div key={b.id} style={{ display: "flex", gap: 12, marginBottom: 16, alignItems: "center" }}>
+                    <div className="responsive-row" key={b.id} style={{ display: "flex", gap: 12, marginBottom: 16, alignItems: "center" }}>
                       <div style={{ width: 56, height: 56, borderRadius: "var(--r-sm)", overflow: "hidden", flexShrink: 0 }}>
                         <SmartImage src={b.thumb} className="img-fill" />
                       </div>
@@ -2510,7 +2510,7 @@ function CheckoutPage({ navigate, items = [] }) {
                 <SummaryRow label="Shipping" value={shippingCost === 0 ? "Free" : formatCurrency(shippingCost)} />
                 <SummaryRow label="GST" value="Included" />
                 <hr className="hr" style={{ margin: "16px 0" }} />
-                <div style={{ display: "flex", justifyContent: "space-between", alignItems: "baseline" }}>
+                <div className="responsive-row" style={{ display: "flex", justifyContent: "space-between", alignItems: "baseline" }}>
                   <span>Total</span>
                   <div style={{ textAlign: "right" }}>
                     <div style={{ fontSize: 28, letterSpacing: "-0.025em" }}>{formatCurrency(total)}</div>
@@ -2530,7 +2530,7 @@ function DeliveryStep({ delivery, setDelivery, special, setSpecial, shipping, se
   return (
     <div>
       <h2 className="headline" style={{ fontSize: "clamp(28px, 3vw, 40px)", marginBottom: 28 }}>Where should we send your books?</h2>
-      <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 16 }}>
+      <div className="responsive-columns" style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 16 }}>
         <Field label="Full name"><input className="input" value={delivery.name} onChange={e => setDelivery({...delivery, name: e.target.value})} /></Field>
         <Field label="Email"><input className="input" value={delivery.email} onChange={e => setDelivery({...delivery, email: e.target.value})} /></Field>
         <Field label="Phone"><input className="input" value={delivery.phone} onChange={e => setDelivery({...delivery, phone: e.target.value})} /></Field>
@@ -2549,7 +2549,7 @@ function DeliveryStep({ delivery, setDelivery, special, setSpecial, shipping, se
           { id: "rush", name: "Rush production", note: "+$120 · Designed and bound in 14 days", price: "$120" },
         ].map(o => (
           <button key={o.id} onClick={() => setShipping(o.id)} style={{ padding: 18, borderRadius: "var(--r-md)", border: shipping === o.id ? "1.5px solid var(--ink)" : "1px solid var(--line-2)", background: shipping === o.id ? "var(--bg-2)" : "var(--paper)", textAlign: "left", display: "flex", justifyContent: "space-between", alignItems: "center", cursor: "pointer" }}>
-            <div style={{ display: "flex", gap: 14, alignItems: "center" }}>
+            <div className="responsive-row" style={{ display: "flex", gap: 14, alignItems: "center" }}>
               <span style={{ width: 18, height: 18, borderRadius: "50%", border: shipping === o.id ? "5px solid var(--ink)" : "1.5px solid var(--line-2)", background: "var(--paper)" }}></span>
               <div>
                 <div style={{ fontSize: 15 }}>{o.name}</div>
@@ -2564,7 +2564,7 @@ function DeliveryStep({ delivery, setDelivery, special, setSpecial, shipping, se
       <h3 style={{ fontSize: 22, letterSpacing: "-0.015em", margin: "48px 0 20px" }}>A special message?</h3>
       <p style={{ fontSize: 14, color: "var(--ink-3)", marginBottom: 16 }}>Optional. We'll write your note by hand in our Sydney studio and tuck it inside the slipcase.</p>
       <textarea className="input" rows="4" value={special} onChange={e => setSpecial(e.target.value)} style={{ resize: "vertical" }}></textarea>
-      <div style={{ display: "flex", justifyContent: "space-between", marginTop: 6 }}>
+      <div className="responsive-row" style={{ display: "flex", justifyContent: "space-between", marginTop: 6 }}>
         <span style={{ fontSize: 11, color: "var(--muted)" }}>Hand-written on cream card · letterpressed envelope</span>
         <span style={{ fontSize: 11, color: "var(--muted)" }}>{special.length} / 280</span>
       </div>
@@ -2589,7 +2589,7 @@ function PaymentStep({ onNext, onBack }) {
           { id: "applepay", name: "Apple Pay", note: "Tap to pay" },
         ].map(o => (
           <button key={o.id} onClick={() => setMethod(o.id)} style={{ padding: 18, borderRadius: "var(--r-md)", border: method === o.id ? "1.5px solid var(--ink)" : "1px solid var(--line-2)", background: method === o.id ? "var(--bg-2)" : "var(--paper)", textAlign: "left", display: "flex", justifyContent: "space-between", alignItems: "center", cursor: "pointer" }}>
-            <div style={{ display: "flex", gap: 14, alignItems: "center" }}>
+            <div className="responsive-row" style={{ display: "flex", gap: 14, alignItems: "center" }}>
               <span style={{ width: 18, height: 18, borderRadius: "50%", border: method === o.id ? "5px solid var(--ink)" : "1.5px solid var(--line-2)", background: "var(--paper)" }}></span>
               <div>
                 <div style={{ fontSize: 15 }}>{o.name}</div>
@@ -2601,7 +2601,7 @@ function PaymentStep({ onNext, onBack }) {
       </div>
 
       {method === "card" && (
-        <div className="fade-in" style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 16 }}>
+        <div className="fade-in responsive-columns" style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 16 }}>
           <Field label="Card number" full><input className="input" placeholder="4242 4242 4242 4242" /></Field>
           <Field label="Expiry"><input className="input" placeholder="MM / YY" /></Field>
           <Field label="CVC"><input className="input" placeholder="123" /></Field>
@@ -2609,7 +2609,7 @@ function PaymentStep({ onNext, onBack }) {
         </div>
       )}
 
-      <div style={{ marginTop: 40, display: "flex", justifyContent: "space-between" }}>
+      <div className="responsive-row" style={{ marginTop: 40, display: "flex", justifyContent: "space-between" }}>
         <button className="btn btn-ghost" onClick={onBack}>← Back</button>
         <button className="btn btn-primary btn-lg" onClick={onNext}>Review order →</button>
       </div>
@@ -2646,7 +2646,7 @@ function ReviewStep({ delivery, special, shipping, onBack, onPlace }) {
       </ReviewBlock>
 
       <div style={{ marginTop: 40, padding: 24, background: "var(--bg-2)", borderRadius: "var(--r-md)" }}>
-        <div style={{ display: "flex", gap: 14, alignItems: "start" }}>
+        <div className="responsive-row" style={{ display: "flex", gap: 14, alignItems: "start" }}>
           <input type="checkbox" defaultChecked style={{ marginTop: 4 }} />
           <div style={{ fontSize: 13, color: "var(--ink-3)", lineHeight: 1.6 }}>
             I understand that each book is bespoke and made-to-order, and cannot be returned. I have reviewed every page of every project, and I'm happy with the layout, photographs and text.
@@ -2654,7 +2654,7 @@ function ReviewStep({ delivery, special, shipping, onBack, onPlace }) {
         </div>
       </div>
 
-      <div style={{ marginTop: 32, display: "flex", justifyContent: "space-between", alignItems: "center" }}>
+      <div className="responsive-row" style={{ marginTop: 32, display: "flex", justifyContent: "space-between", alignItems: "center" }}>
         <button className="btn btn-ghost" onClick={onBack}>← Back to payment</button>
         <button className="btn btn-primary btn-lg" onClick={onPlace}>Place order · $1,366 AUD</button>
       </div>
@@ -2708,11 +2708,11 @@ function ConfirmationPage({ navigate }) {
               {[
                 { t: "Today", title: "Order received", note: "Sydney team has begun a hand review of every page of every project.", active: true },
                 { t: "In 3 days", title: "Review email", note: "We'll send a final preview PDF for your approval before production." },
-                { t: "Days 4–28", title: "Made by hand in Jodhpur", note: "Six binders fold, sew, finish and press your books." },
+                { t: "Days 4–28", title: "Made by hand in India", note: "Six binders fold, sew, finish and press your books." },
                 { t: "Day 30", title: "Shipped from Sydney", note: "Final QC, then off it goes — we'll text you a tracking link." },
                 { t: "Day 35–37", title: "In your hands", note: "Estimated delivery to Glebe, NSW." },
               ].map((s, i, arr) => (
-                <div key={i} style={{ display: "grid", gridTemplateColumns: "120px 28px 1fr", gap: 20, paddingBottom: i === arr.length - 1 ? 0 : 24 }}>
+                <div className="responsive-steps" key={i} style={{ display: "grid", gridTemplateColumns: "120px 28px 1fr", gap: 20, paddingBottom: i === arr.length - 1 ? 0 : 24 }}>
                   <div style={{ fontSize: 12, color: "var(--muted)", letterSpacing: 0.04, textTransform: "uppercase", paddingTop: 4 }}>{s.t}</div>
                   <div style={{ position: "relative", display: "flex", justifyContent: "center" }}>
                     <span style={{ width: 12, height: 12, borderRadius: "50%", background: s.active ? "var(--accent)" : "var(--line-2)", marginTop: 6, position: "relative", zIndex: 2 }}></span>
@@ -2727,7 +2727,7 @@ function ConfirmationPage({ navigate }) {
             </div>
           </div>
 
-          <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 16, marginBottom: 32 }}>
+          <div className="responsive-columns" style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 16, marginBottom: 32 }}>
             <div className="card" style={{ padding: 24 }}>
               <div style={{ fontSize: 12, color: "var(--muted)", letterSpacing: 0.06, textTransform: "uppercase", marginBottom: 8 }}>Delivering to</div>
               <div style={{ fontSize: 14, lineHeight: 1.6 }}>
@@ -2741,7 +2741,7 @@ function ConfirmationPage({ navigate }) {
             </div>
           </div>
 
-          <div style={{ display: "flex", gap: 12, justifyContent: "center" }}>
+          <div className="responsive-row" style={{ display: "flex", gap: 12, justifyContent: "center" }}>
             <button className="btn btn-primary" onClick={() => navigate("account")}>Track this order</button>
             <button className="btn btn-ghost" onClick={() => navigate("home")}>Return home</button>
           </div>
@@ -2787,7 +2787,7 @@ function OrderStatusPage({ navigate }) {
       <section style={{ padding: "60px 0 100px" }}>
         <div className="container-narrow">
           <div style={{ marginBottom: 40 }}>
-            <div style={{ display: "flex", gap: 8, alignItems: "center", color: "var(--muted)", fontSize: 12, marginBottom: 24 }}>
+            <div className="responsive-row" style={{ display: "flex", gap: 8, alignItems: "center", color: "var(--muted)", fontSize: 12, marginBottom: 24 }}>
               <a onClick={() => navigate("home")} style={{ cursor: "pointer" }}>Home</a>
               <span>/</span>
               <span>Order status</span>
@@ -2801,7 +2801,7 @@ function OrderStatusPage({ navigate }) {
 
           <form className="card" onSubmit={search} style={{ padding: 28, marginBottom: 24 }}>
             <Field label="Safarnama order ID">
-              <div style={{ display: "flex", gap: 10 }}>
+              <div className="responsive-row" style={{ display: "flex", gap: 10 }}>
                 <input
                   className="input"
                   value={orderId}
@@ -2836,7 +2836,7 @@ function OrderStatusPage({ navigate }) {
 
           {lookup?.found && (
             <div className="card fade-in" style={{ padding: 28, background: "linear-gradient(180deg, var(--paper) 0%, var(--bg-2) 100%)" }}>
-              <div style={{ display: "flex", justifyContent: "space-between", alignItems: "start", gap: 24, marginBottom: 24 }}>
+              <div className="responsive-row" style={{ display: "flex", justifyContent: "space-between", alignItems: "start", gap: 24, marginBottom: 24 }}>
                 <div>
                   <span className={`tag ${paidOrder ? "accent" : ""}`}>{statusLabel}</span>
                   <h2 style={{ fontSize: 28, letterSpacing: "-0.02em", margin: "12px 0 4px" }}>{lookup.appOrderId}</h2>
@@ -2851,7 +2851,7 @@ function OrderStatusPage({ navigate }) {
               </div>
 
               <div style={{ marginBottom: 24, padding: "20px 0", borderTop: "1px solid var(--line)", borderBottom: "1px solid var(--line)" }}>
-                <div style={{ display: "grid", gridTemplateColumns: "repeat(6, 1fr)", gap: 0, position: "relative" }}>
+                <div className="responsive-timeline" style={{ display: "grid", gridTemplateColumns: "repeat(6, 1fr)", gap: 0, position: "relative" }}>
                   <div style={{ position: "absolute", top: 18, left: "8%", right: "8%", height: 2, background: "var(--line-2)", zIndex: 0 }}></div>
                   <div style={{ position: "absolute", top: 18, left: "8%", width: `${Math.max(activeStatusIndex, 0) * (84 / (ORDER_PRODUCTION_STATUSES.length - 1))}%`, height: 2, background: "var(--accent)", zIndex: 1 }}></div>
                   {ORDER_PRODUCTION_STATUSES.map((step, i) => {
@@ -2866,7 +2866,7 @@ function OrderStatusPage({ navigate }) {
                 </div>
               </div>
 
-              <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 16, marginBottom: 24 }}>
+              <div className="responsive-columns" style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 16, marginBottom: 24 }}>
                 <StatusMeta label="Order status" value={statusLabel} />
                 <StatusMeta label="Payment status" value={paidOrder?.financialStatus || checkout?.status || "checkout_created"} />
                 <StatusMeta label="Total" value={paidOrder?.totalPrice ? `${paidOrder.currency || "AUD"} ${paidOrder.totalPrice}` : "Available after purchase"} />
@@ -2876,7 +2876,7 @@ function OrderStatusPage({ navigate }) {
 
               <div style={{ display: "flex", flexDirection: "column", gap: 12 }}>
                 {(paidOrder?.lineItems || checkout?.items || []).map((item, index) => (
-                  <div key={item.id || index} style={{ display: "grid", gridTemplateColumns: "1fr auto", gap: 20, alignItems: "start", padding: 16, border: "1px solid var(--line)", borderRadius: "var(--r-sm)", background: "var(--paper)" }}>
+                  <div className="responsive-columns" key={item.id || index} style={{ display: "grid", gridTemplateColumns: "1fr auto", gap: 20, alignItems: "start", padding: 16, border: "1px solid var(--line)", borderRadius: "var(--r-sm)", background: "var(--paper)" }}>
                     <div>
                       <div style={{ fontSize: 15, marginBottom: 4 }}>{item.title || item.name}</div>
                       <div style={{ fontSize: 12, color: "var(--ink-3)", lineHeight: 1.5 }}>
@@ -2917,7 +2917,7 @@ function AccountPage({ navigate }) {
             <h1 className="headline" style={{ marginTop: 12 }}>Hello, <em className="serif-italic">Priya.</em></h1>
           </div>
 
-          <div style={{ display: "grid", gridTemplateColumns: "240px 1fr", gap: 60 }}>
+          <div className="responsive-columns responsive-split" style={{ display: "grid", gridTemplateColumns: "240px 1fr", gap: 60 }}>
             <aside>
               <div style={{ display: "flex", flexDirection: "column", gap: 4 }}>
                 {[
@@ -2954,7 +2954,7 @@ function AccountOrders() {
 
       {/* Active order with timeline */}
       <div className="card" style={{ padding: 28, marginBottom: 16, background: "linear-gradient(180deg, var(--paper) 0%, var(--bg-2) 100%)" }}>
-        <div style={{ display: "flex", justifyContent: "space-between", alignItems: "start", marginBottom: 24 }}>
+        <div className="responsive-row" style={{ display: "flex", justifyContent: "space-between", alignItems: "start", marginBottom: 24 }}>
           <div>
             <span className="tag accent">In production</span>
             <h3 style={{ fontSize: 22, letterSpacing: "-0.015em", margin: "10px 0 4px" }}>Order SAF-2026-04188</h3>
@@ -2968,7 +2968,7 @@ function AccountOrders() {
 
         {/* Visual progress */}
         <div style={{ marginBottom: 24, padding: "20px 0", borderTop: "1px solid var(--line)", borderBottom: "1px solid var(--line)" }}>
-          <div style={{ display: "grid", gridTemplateColumns: "repeat(5, 1fr)", gap: 0, position: "relative" }}>
+          <div className="responsive-timeline" style={{ display: "grid", gridTemplateColumns: "repeat(5, 1fr)", gap: 0, position: "relative" }}>
             <div style={{ position: "absolute", top: 18, left: "10%", right: "10%", height: 2, background: "var(--line-2)", zIndex: 0 }}></div>
             <div style={{ position: "absolute", top: 18, left: "10%", width: "30%", height: 2, background: "var(--accent)", zIndex: 1 }}></div>
             {["Reviewed", "In bindery", "Pressing", "Quality check", "Shipping"].map((s, i) => (
@@ -2980,18 +2980,18 @@ function AccountOrders() {
           </div>
         </div>
 
-        <div style={{ display: "flex", gap: 12 }}>
+        <div className="responsive-row" style={{ display: "flex", gap: 12 }}>
           {[STOCK.weddingCouple, STOCK.travelTaj, STOCK.family].map((src, i) => (
             <div key={i} style={{ width: 76, height: 76, borderRadius: "var(--r-sm)", overflow: "hidden", flexShrink: 0 }}>
               <SmartImage src={src} className="img-fill" />
             </div>
           ))}
           <div style={{ flex: 1, marginLeft: 12, fontSize: 13, color: "var(--ink-3)", lineHeight: 1.5 }}>
-            <strong style={{ color: "var(--ink)" }}>Update from Jodhpur:</strong> Anika & Ravi's Heritage Folio is in the bindery this week — your linen has arrived from Pondicherry and Anuj has begun stitching the spine.
+            <strong style={{ color: "var(--ink)" }}>Update from India:</strong> Anika & Ravi's Heritage Folio is in the bindery this week — your linen has arrived from Pondicherry and Anuj has begun stitching the spine.
           </div>
         </div>
 
-        <div style={{ display: "flex", gap: 8, marginTop: 24 }}>
+        <div className="responsive-row" style={{ display: "flex", gap: 8, marginTop: 24 }}>
           <button className="btn btn-ghost btn-sm">View full timeline</button>
           <button className="btn btn-ghost btn-sm">Download invoice</button>
           <button className="btn btn-ghost btn-sm">Contact support</button>
@@ -3003,7 +3003,7 @@ function AccountOrders() {
         { id: "SAF-2025-02831", date: "12 Nov 2025", items: "1 book · The Souvenir Album", total: "$419", status: "Delivered" },
         { id: "SAF-2025-01244", date: "3 May 2025", items: "2 books · Petite × 2", total: "$398", status: "Delivered" },
       ].map(o => (
-        <div key={o.id} className="card" style={{ padding: 20, marginBottom: 12, display: "grid", gridTemplateColumns: "auto 1fr auto auto", gap: 20, alignItems: "center" }}>
+        <div key={o.id} className="card responsive-item" style={{ padding: 20, marginBottom: 12, display: "grid", gridTemplateColumns: "auto 1fr auto auto", gap: 20, alignItems: "center" }}>
           <span className="tag" style={{ background: "var(--bg-3)" }}>{o.status}</span>
           <div>
             <div style={{ fontSize: 14 }}>{o.id}</div>
@@ -3026,13 +3026,13 @@ function AccountProjects({ navigate }) {
   ];
   return (
     <div>
-      <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: 24 }}>
+      <div className="responsive-row" style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: 24 }}>
         <h2 style={{ fontSize: 28, letterSpacing: "-0.02em", margin: 0 }}>Saved projects</h2>
         <button className="btn btn-primary btn-sm" onClick={() => navigate("shop")}>+ New project</button>
       </div>
-      <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 16 }}>
+      <div className="responsive-columns" style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 16 }}>
         {projects.map((p, i) => (
-          <div key={i} className="card lift" style={{ display: "grid", gridTemplateColumns: "120px 1fr", gap: 0, overflow: "hidden", cursor: "pointer" }} onClick={() => navigate("studio")}>
+          <div key={i} className="card lift responsive-item" style={{ display: "grid", gridTemplateColumns: "120px 1fr", gap: 0, overflow: "hidden", cursor: "pointer" }} onClick={() => navigate("studio")}>
             <div style={{ aspectRatio: "1" }}><SmartImage src={p.thumb} className="img-fill" /></div>
             <div style={{ padding: 18 }}>
               <h3 style={{ fontSize: 16, letterSpacing: "-0.01em", margin: "0 0 4px" }}>{p.name}</h3>
@@ -3076,7 +3076,7 @@ function AboutPage({ navigate }) {
             A workshop<br/>between two<br/><em className="serif-italic">cities.</em>
           </h1>
           <p className="lede" style={{ fontSize: 22, marginBottom: 40, maxWidth: 720 }}>
-            Safarnama means "travelogue" — the keepsake account of a journey. We started in 2019 with one binder in Jodhpur, six photo books, and a small office in Sydney. Today we are eleven people across two cities, hand-binding heirloom albums for ten thousand families.
+            Safarnama means "travelogue" — the keepsake account of a journey. We started in 2019 with one binder in India, six photo books, and a small office in Sydney. Today we are eleven people across two cities, hand-binding heirloom albums for ten thousand families.
           </p>
         </div>
 
@@ -3085,7 +3085,7 @@ function AboutPage({ navigate }) {
             <SmartImage src={STOCK.craftBindery} alt="bindery" className="img-fill" />
           </div>
 
-          <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 80, marginBottom: 100 }}>
+          <div className="responsive-columns responsive-split" style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 80, marginBottom: 100 }}>
             <div>
               <span className="eyebrow">The why</span>
               <h2 className="headline" style={{ marginTop: 12, marginBottom: 24, fontSize: "clamp(32px, 4vw, 48px)" }}>Photographs deserve to be held.</h2>
@@ -3100,7 +3100,7 @@ function AboutPage({ navigate }) {
               <span className="eyebrow">The how</span>
               <h2 className="headline" style={{ marginTop: 12, marginBottom: 24, fontSize: "clamp(32px, 4vw, 48px)" }}>Six binders, three generations.</h2>
               <p style={{ fontSize: 16, lineHeight: 1.7, color: "var(--ink-3)", marginBottom: 16 }}>
-                Our bindery in Jodhpur is run by the Soni family — third-generation binders who learned the craft from their grandfather Ramesh, who learned it from his uncle, who bound ledgers for the maharaja's court.
+                Our bindery in India is run by the Soni family — third-generation binders who learned the craft from their grandfather Ramesh, who learned it from his uncle, who bound ledgers for the maharaja's court.
               </p>
               <p style={{ fontSize: 16, lineHeight: 1.7, color: "var(--ink-3)" }}>
                 We did not invent any of this. We only insist on it: hand-folded signatures, French-frame stitching, cold-pressed boards, archival paper. The slow way. The right way.
@@ -3109,7 +3109,7 @@ function AboutPage({ navigate }) {
           </div>
 
           {/* Numbers */}
-          <div style={{ display: "grid", gridTemplateColumns: "repeat(4, 1fr)", gap: 0, marginBottom: 100, padding: "40px 0", borderTop: "1px solid var(--line)", borderBottom: "1px solid var(--line)" }}>
+          <div className="responsive-cards" style={{ display: "grid", gridTemplateColumns: "repeat(4, 1fr)", gap: 0, marginBottom: 100, padding: "40px 0", borderTop: "1px solid var(--line)", borderBottom: "1px solid var(--line)" }}>
             {[
               { n: "10,402", l: "Albums delivered" },
               { n: "11", l: "People in the team" },
@@ -3127,11 +3127,11 @@ function AboutPage({ navigate }) {
           <div style={{ marginBottom: 100 }}>
             <span className="eyebrow">The team</span>
             <h2 className="headline" style={{ marginTop: 12, marginBottom: 40, fontSize: "clamp(32px, 4vw, 48px)" }}>The people who make your books.</h2>
-            <div style={{ display: "grid", gridTemplateColumns: "repeat(4, 1fr)", gap: 24 }}>
+            <div className="responsive-cards" style={{ display: "grid", gridTemplateColumns: "repeat(4, 1fr)", gap: 24 }}>
               {[
-                { name: "Anuj Soni", role: "Master binder, Jodhpur", img: STOCK.craft },
+                { name: "Anuj Soni", role: "Master binder, India", img: STOCK.craft },
                 { name: "Reena Mehra", role: "Co-founder, Sydney", img: STOCK.weddingHands },
-                { name: "Pradeep Soni", role: "Cover finisher, Jodhpur", img: STOCK.craftBindery },
+                { name: "Pradeep Soni", role: "Cover finisher, India", img: STOCK.craftBindery },
                 { name: "Lucy Tran", role: "Studio designer, Sydney", img: STOCK.weddingFlowers },
               ].map(p => (
                 <div key={p.name}>
@@ -3165,8 +3165,8 @@ function FaqPage() {
       items: [
         { q: "How long does it take?", a: "Production is 4–6 weeks for standard orders. Express is 3–4 weeks (+$45). Rush is 14 days (+$120). Plus 2–7 days transit depending on delivery method." },
         { q: "Where do you ship?", a: "Across Australia (free over $400 AUD), New Zealand ($35), and internationally to most countries ($65–$120). Customs duties for international orders are the recipient's responsibility." },
-        { q: "Can I track my order?", a: "Yes. From the moment your order is reviewed in Sydney through binding in Jodhpur and final dispatch — you'll see every milestone in your account, with email + SMS updates at each stage." },
-        { q: "Can I change or cancel my order?", a: "Up to 24 hours after the Sydney review email, yes. After production begins in Jodhpur, the book is committed — but we'll always do our best." },
+        { q: "Can I track my order?", a: "Yes. From the moment your order is reviewed in Sydney through binding in India and final dispatch — you'll see every milestone in your account, with email + SMS updates at each stage." },
+        { q: "Can I change or cancel my order?", a: "Up to 24 hours after the Sydney review email, yes. After production begins in India, the book is committed — but we'll always do our best." },
       ],
     },
     studio: {
@@ -3208,8 +3208,8 @@ function FaqPage() {
             If you can't find what you're looking for, write to us at <a style={{ textDecoration: "underline", textUnderlineOffset: 3 }}>hello@safarnama.com.au</a> — we reply within a day.
           </p>
 
-          <div style={{ display: "grid", gridTemplateColumns: "240px 1fr", gap: 60 }}>
-            <aside style={{ position: "sticky", top: 120, alignSelf: "start" }}>
+          <div className="responsive-columns responsive-split" style={{ display: "grid", gridTemplateColumns: "240px 1fr", gap: 60 }}>
+            <aside className="responsive-sticky" style={{ position: "sticky", top: 120, alignSelf: "start" }}>
               <div style={{ display: "flex", flexDirection: "column", gap: 4 }}>
                 {Object.entries(sections).map(([id, s]) => (
                   <button key={id} onClick={() => setActive(id)} style={{ padding: "10px 14px", textAlign: "left", borderRadius: "var(--r-sm)", background: active === id ? "var(--bg-2)" : "transparent", color: active === id ? "var(--ink)" : "var(--ink-3)", fontSize: 14 }}>{s.label}</button>
@@ -3237,7 +3237,7 @@ function BlogPage({ navigate }) {
 
   const posts = [
     { title: "How to choose your photographs", excerpt: "A guide to editing a wedding archive of 4,000 photos down to a 60-page album.", image: STOCK.weddingFlowers, category: "Guides", date: "March 2026", read: "8 min" },
-    { title: "Inside our Jodhpur bindery", excerpt: "A morning with the team who hand-stitch every book.", image: STOCK.craft, category: "Studio", date: "February 2026", read: "6 min" },
+    { title: "Inside our India bindery", excerpt: "A morning with the team who hand-stitch every book.", image: STOCK.craft, category: "Studio", date: "February 2026", read: "6 min" },
     { title: "Why archival paper matters", excerpt: "The difference between a book that lasts 10 years and one that lasts 100.", image: STOCK.bookOpen, category: "Craft", date: "February 2026", read: "5 min" },
     { title: "Block-printing in Bagru", excerpt: "We commissioned a small village to print our silk covers. Here's how it went.", image: STOCK.weddingHenna, category: "Craft", date: "January 2026", read: "10 min" },
     { title: "On giving photographs as gifts", excerpt: "A short letter on the kind of present that's still being unwrapped, twenty years on.", image: STOCK.family, category: "Letters", date: "December 2025", read: "4 min" },
@@ -3256,8 +3256,8 @@ function BlogPage({ navigate }) {
           </div>
 
           {/* Filters */}
-          <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", paddingBottom: 24, borderBottom: "1px solid var(--line)", marginBottom: 48 }}>
-            <div style={{ display: "flex", gap: 8 }}>
+          <div className="responsive-row" style={{ display: "flex", justifyContent: "space-between", alignItems: "center", paddingBottom: 24, borderBottom: "1px solid var(--line)", marginBottom: 48 }}>
+            <div className="responsive-row" style={{ display: "flex", gap: 8 }}>
               {["All", "Heritage", "Guides", "Studio", "Craft", "Letters"].map((c, i) => (
                 <button key={c} className={`tag ${i === 0 ? "dark" : ""}`} style={{ cursor: "pointer", padding: "8px 14px" }}>{c}</button>
               ))}
@@ -3266,12 +3266,12 @@ function BlogPage({ navigate }) {
           </div>
 
           {/* Featured */}
-          <article className="lift" style={{ display: "grid", gridTemplateColumns: "1.4fr 1fr", gap: 60, marginBottom: 80, cursor: "pointer" }} onClick={() => navigate("article")}>
+          <article className="lift responsive-columns responsive-split" style={{ display: "grid", gridTemplateColumns: "1.4fr 1fr", gap: 60, marginBottom: 80, cursor: "pointer" }} onClick={() => navigate("article")}>
             <div style={{ aspectRatio: "5/3", borderRadius: "var(--r-xl)", overflow: "hidden" }}>
               <SmartImage src={featured.image} className="img-fill" />
             </div>
             <div style={{ display: "flex", flexDirection: "column", justifyContent: "center" }}>
-              <div style={{ display: "flex", gap: 12, alignItems: "center", marginBottom: 16 }}>
+              <div className="responsive-row" style={{ display: "flex", gap: 12, alignItems: "center", marginBottom: 16 }}>
                 <span className="tag accent">Featured · {featured.category}</span>
                 <span style={{ fontSize: 12, color: "var(--muted)" }}>{featured.date} · {featured.read}</span>
               </div>
@@ -3282,7 +3282,7 @@ function BlogPage({ navigate }) {
           </article>
 
           {/* Grid */}
-          <div style={{ display: "grid", gridTemplateColumns: "repeat(3, 1fr)", gap: 32 }}>
+          <div className="responsive-cards" style={{ display: "grid", gridTemplateColumns: "repeat(3, 1fr)", gap: 32 }}>
             {posts.map((p, i) => (
               <ArticleCard key={i} {...p} navigate={navigate} />
             ))}
@@ -3295,7 +3295,7 @@ function BlogPage({ navigate }) {
             <p className="lede" style={{ marginBottom: 28, maxWidth: 540, margin: "0 auto 28px" }}>
               One essay, one book, one photograph. Once a month. No promotions, no nonsense.
             </p>
-            <div style={{ display: "flex", gap: 8, justifyContent: "center", maxWidth: 460, margin: "0 auto" }}>
+            <div className="responsive-row" style={{ display: "flex", gap: 8, justifyContent: "center", maxWidth: 460, margin: "0 auto" }}>
               <input className="input" placeholder="your@email.com" style={{ flex: 1 }} />
               <button className="btn btn-primary">Subscribe</button>
             </div>
@@ -3315,14 +3315,14 @@ function ArticlePage({ navigate }) {
           <div style={{ marginBottom: 32 }}>
             <a className="btn btn-ghost btn-sm" onClick={() => navigate("blog")}>← All entries</a>
           </div>
-          <div style={{ display: "flex", gap: 12, alignItems: "center", marginBottom: 24 }}>
+          <div className="responsive-row" style={{ display: "flex", gap: 12, alignItems: "center", marginBottom: 24 }}>
             <span className="tag accent">Heritage</span>
             <span style={{ fontSize: 12, color: "var(--muted)" }}>April 2026 · 12 min read</span>
           </div>
           <h1 style={{ fontSize: "clamp(40px, 5vw, 72px)", letterSpacing: "-0.03em", lineHeight: 1.05, fontWeight: 400, marginBottom: 24 }}>
             A short history of the <em className="serif-italic">Indian photo album.</em>
           </h1>
-          <div style={{ display: "flex", gap: 14, alignItems: "center", marginBottom: 40, paddingBottom: 40, borderBottom: "1px solid var(--line)" }}>
+          <div className="responsive-row" style={{ display: "flex", gap: 14, alignItems: "center", marginBottom: 40, paddingBottom: 40, borderBottom: "1px solid var(--line)" }}>
             <div style={{ width: 48, height: 48, borderRadius: "50%", background: "var(--bg-3)", overflow: "hidden" }}>
               <SmartImage src={STOCK.weddingHands} className="img-fill" />
             </div>
@@ -3364,7 +3364,7 @@ function ArticlePage({ navigate }) {
           <div style={{ background: "var(--bg-2)", borderRadius: "var(--r-md)", padding: 32, margin: "60px 0" }}>
             <div style={{ fontSize: 12, color: "var(--muted)", letterSpacing: 0.06, textTransform: "uppercase", marginBottom: 8 }}>Subscribe</div>
             <div style={{ fontSize: 18, marginBottom: 16 }}>Read the rest of our journal — sent monthly, never more.</div>
-            <div style={{ display: "flex", gap: 8 }}>
+            <div className="responsive-row" style={{ display: "flex", gap: 8 }}>
               <input className="input" placeholder="your@email.com" style={{ flex: 1 }} />
               <button className="btn btn-primary">Subscribe</button>
             </div>
@@ -3380,16 +3380,16 @@ function ArticlePage({ navigate }) {
 
           <hr className="hr" style={{ margin: "60px 0" }} />
 
-          <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center" }}>
+          <div className="responsive-row" style={{ display: "flex", justifyContent: "space-between", alignItems: "center" }}>
             <div>
               <div style={{ fontSize: 11, color: "var(--muted)", letterSpacing: 0.06, textTransform: "uppercase" }}>Tagged</div>
-              <div style={{ display: "flex", gap: 6, marginTop: 8 }}>
+              <div className="responsive-row" style={{ display: "flex", gap: 6, marginTop: 8 }}>
                 <span className="tag">heritage</span>
                 <span className="tag">history</span>
                 <span className="tag">photography</span>
               </div>
             </div>
-            <div style={{ display: "flex", gap: 8 }}>
+            <div className="responsive-row" style={{ display: "flex", gap: 8 }}>
               <button className="icon-btn" style={{ background: "var(--bg-2)" }}>♡</button>
               <button className="btn btn-ghost btn-sm">Share</button>
             </div>
@@ -3399,9 +3399,9 @@ function ArticlePage({ navigate }) {
         {/* Related */}
         <div className="container" style={{ marginTop: 100 }}>
           <h2 className="headline" style={{ fontSize: "clamp(28px, 3vw, 40px)", marginBottom: 32 }}>Continue reading.</h2>
-          <div style={{ display: "grid", gridTemplateColumns: "repeat(3, 1fr)", gap: 24 }}>
+          <div className="responsive-cards" style={{ display: "grid", gridTemplateColumns: "repeat(3, 1fr)", gap: 24 }}>
             <ArticleCard title="How to choose your photographs" excerpt="Editing a wedding archive of 4,000 photos." image={STOCK.weddingFlowers} category="Guides" date="Mar 2026" navigate={navigate} />
-            <ArticleCard title="Inside our Jodhpur bindery" excerpt="A morning with our binders." image={STOCK.craft} category="Studio" date="Feb 2026" navigate={navigate} />
+            <ArticleCard title="Inside our India bindery" excerpt="A morning with our binders." image={STOCK.craft} category="Studio" date="Feb 2026" navigate={navigate} />
             <ArticleCard title="Block-printing in Bagru" excerpt="The village that prints our silk." image={STOCK.weddingHenna} category="Craft" date="Jan 2026" navigate={navigate} />
           </div>
         </div>
@@ -3416,7 +3416,7 @@ function ContactPage() {
     <div className="contact-page">
       <section style={{ padding: "60px 0 100px" }}>
         <div className="container">
-          <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 80 }}>
+          <div className="responsive-columns responsive-split" style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 80 }}>
             <div>
               <span className="eyebrow">Get in touch</span>
               <h1 className="display" style={{ marginTop: 16, marginBottom: 28, fontSize: "clamp(48px, 6vw, 88px)" }}>
@@ -3444,7 +3444,7 @@ function ContactPage() {
 
             <div className="card" style={{ padding: 40 }}>
               <h3 style={{ fontSize: 22, letterSpacing: "-0.015em", marginBottom: 24 }}>Send us a note.</h3>
-              <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 16 }}>
+              <div className="responsive-columns" style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 16 }}>
                 <Field label="Name"><input className="input" placeholder="Your name" /></Field>
                 <Field label="Email"><input className="input" placeholder="your@email.com" /></Field>
                 <Field label="Subject" full>

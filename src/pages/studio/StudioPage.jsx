@@ -151,7 +151,7 @@ export function UploadPage({ navigate, params, products = [], SmartImage = Defau
     <div className="upload-page">
       <section style={{ padding: "40px 0 100px" }}>
         <div className="container">
-          <div style={{ display: "flex", gap: 8, alignItems: "center", color: "var(--muted)", fontSize: 12, marginBottom: 24 }}>
+          <div className="responsive-row" style={{ display: "flex", gap: 8, alignItems: "center", color: "var(--muted)", fontSize: 12, marginBottom: 24 }}>
             <a onClick={() => navigate("home")} style={{ cursor: "pointer" }}>Home</a><span>/</span>
             <a onClick={() => navigate("shop")} style={{ cursor: "pointer" }}>Shop</a><span>/</span>
             <a onClick={() => navigate("product", { slug: product.slug })} style={{ cursor: "pointer" }}>{product.name}</a><span>/</span>
@@ -160,7 +160,7 @@ export function UploadPage({ navigate, params, products = [], SmartImage = Defau
 
           <Stepper current={1} navigate={navigate} slug={product.slug} />
 
-          <div style={{ display: "grid", gridTemplateColumns: "1fr 360px", gap: 60, marginTop: 60 }}>
+          <div className="responsive-columns responsive-split upload-layout" style={{ display: "grid", gridTemplateColumns: "1fr 360px", gap: 60, marginTop: 60 }}>
             <div>
               <span className="eyebrow">Step 02</span>
               <h1 className="headline" style={{ marginTop: 12, marginBottom: 16, fontSize: "clamp(36px, 4vw, 52px)" }}>Upload your photographs.</h1>
@@ -204,7 +204,7 @@ export function UploadPage({ navigate, params, products = [], SmartImage = Defau
               {/* Files */}
               {files.length > 0 && (
                 <div>
-                  <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: 16 }}>
+                  <div className="responsive-row" style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: 16 }}>
                     <div style={{ fontSize: 13 }}>
                       <strong>{files.length}</strong> photos selected
                       {uploadingCount > 0 && (
@@ -217,12 +217,12 @@ export function UploadPage({ navigate, params, products = [], SmartImage = Defau
                         <span style={{ marginLeft: 12, color: "var(--rust)", fontSize: 12 }}>· {lowQualityCount} need attention</span>
                       )}
                     </div>
-                    <div style={{ display: "flex", gap: 8 }}>
+                    <div className="responsive-row" style={{ display: "flex", gap: 8 }}>
                       <button className="btn btn-ghost btn-sm" onClick={() => setFiles((current) => [...current].sort((a, b) => String(a.name).localeCompare(String(b.name))))}>Sort by name</button>
                       <button className="btn btn-ghost btn-sm" onClick={() => setFiles([])} style={{ color: "var(--rust)" }}>Remove all</button>
                     </div>
                   </div>
-                  <div style={{ display: "grid", gridTemplateColumns: "repeat(4, 1fr)", gap: 12 }}>
+                  <div className="upload-photo-grid" style={{ display: "grid", gridTemplateColumns: "repeat(4, 1fr)", gap: 12 }}>
                     {files.map((f) => (
                       <div key={f.id} style={{ position: "relative", borderRadius: "var(--r-md)", overflow: "hidden", border: f.quality === "low" ? "2px solid var(--rust)" : "1px solid var(--line)" }}>
                         <div style={{ aspectRatio: "1" }}>
@@ -257,7 +257,7 @@ export function UploadPage({ navigate, params, products = [], SmartImage = Defau
             {/* Sidebar */}
             <aside style={{ position: "sticky", top: 120, alignSelf: "start" }}>
               <div className="card" style={{ padding: 24, marginBottom: 16 }}>
-                <div style={{ display: "flex", gap: 14, marginBottom: 16, paddingBottom: 16, borderBottom: "1px solid var(--line)" }}>
+                <div className="responsive-row" style={{ display: "flex", gap: 14, marginBottom: 16, paddingBottom: 16, borderBottom: "1px solid var(--line)" }}>
                   <div style={{ width: 64, height: 64, borderRadius: "var(--r-sm)", overflow: "hidden", flexShrink: 0 }}>
                     <SmartImage src={product.image} className="img-fill" />
                   </div>
@@ -267,12 +267,12 @@ export function UploadPage({ navigate, params, products = [], SmartImage = Defau
                     <div style={{ fontSize: 12, color: "var(--muted)" }}>{[selectedDetails.size, selectedDetails.pages ? `${selectedDetails.pages} pages` : "", selectedDetails.cover].filter(Boolean).join(" · ")}</div>
                   </div>
                 </div>
-                <div style={{ display: "flex", flexDirection: "column", gap: 8, fontSize: 13, marginBottom: 20 }}>
-                  <div style={{ display: "flex", justifyContent: "space-between" }}>
+                <div className="responsive-row" style={{ display: "flex", flexDirection: "column", gap: 8, fontSize: 13, marginBottom: 20 }}>
+                  <div className="responsive-row" style={{ display: "flex", justifyContent: "space-between" }}>
                     <span style={{ color: "var(--muted)" }}>Recommended photos</span>
                     <span>40–60</span>
                   </div>
-                  <div style={{ display: "flex", justifyContent: "space-between" }}>
+                  <div className="responsive-row" style={{ display: "flex", justifyContent: "space-between" }}>
                     <span style={{ color: "var(--muted)" }}>Selected so far</span>
                     <span>{files.length}</span>
                   </div>
@@ -289,7 +289,7 @@ export function UploadPage({ navigate, params, products = [], SmartImage = Defau
               </div>
 
               <div style={{ padding: 20, fontSize: 13, color: "var(--ink-3)", lineHeight: 1.6 }}>
-                <div style={{ display: "flex", gap: 10, alignItems: "start", marginBottom: 12 }}>
+                <div className="responsive-row" style={{ display: "flex", gap: 10, alignItems: "start", marginBottom: 12 }}>
                   <span style={{ color: "var(--accent)" }}>✦</span>
                   <span>Don't have time? <a style={{ color: "var(--accent-deep)", cursor: "pointer", textDecoration: "underline", textUnderlineOffset: 3 }}>Let our designers build it</a> — free with every order.</span>
                 </div>
@@ -310,7 +310,7 @@ function Stepper({ current, navigate, slug }) {
     { n: 4, label: "Review & checkout", page: "checkout" },
   ];
   return (
-    <div style={{ display: "flex", gap: 12, alignItems: "center", marginTop: 20 }}>
+    <div className="responsive-row" style={{ display: "flex", gap: 12, alignItems: "center", marginTop: 20 }}>
       {steps.map((s, i) => (
         <React.Fragment key={s.n}>
           <button onClick={() => navigate(s.page, { slug })} style={{ display: "flex", alignItems: "center", gap: 10, opacity: i <= current ? 1 : 0.45, cursor: "pointer" }}>
@@ -1252,6 +1252,27 @@ export function StudioPage({ navigate, params, products = [], SmartImage = Defau
     setSavedAt(new Date().toLocaleTimeString([], { hour: "numeric", minute: "2-digit" }));
   };
 
+  const fillEmptyPages = () => {
+    const availablePhotos = photoBin.filter((photo) => photo.src && !photo.uploading && !photo.uploadError);
+    if (!availablePhotos.length || filledSlots === totalSlots) return;
+
+    setSpreads((current) => {
+      historyRef.current = [...historyRef.current.slice(-39), cloneStudioSpreads(current)];
+      let cursor = 0;
+      return current.map((spread) => ({
+        ...spread,
+        items: (spread.items || []).map((item) => {
+          if (item.src) return item;
+          const photo = availablePhotos[cursor % availablePhotos.length];
+          cursor += 1;
+          return { ...item, ...photoPatch(photo), focalX: 50, focalY: 50 };
+        }),
+      }));
+    });
+    setSaveError("");
+    setSavedAt(new Date().toLocaleTimeString([], { hour: "numeric", minute: "2-digit" }));
+  };
+
   const restartDesignFromScratch = () => {
     setSpreads((current) => {
       historyRef.current = [...historyRef.current.slice(-39), cloneStudioSpreads(current)];
@@ -1266,13 +1287,14 @@ export function StudioPage({ navigate, params, products = [], SmartImage = Defau
   };
 
   const autofillRemaining = () => {
-    if (!photoBin.length) return;
+    const availablePhotos = photoBin.filter((photo) => photo.src && !photo.uploading && !photo.uploadError);
+    if (!availablePhotos.length) return;
     let cursor = 0;
     updateActiveSpread((spread) => ({
       ...spread,
       items: (spread.items || []).map((item) => {
         if (item.src) return item;
-        const photo = photoBin[cursor % photoBin.length];
+        const photo = availablePhotos[cursor % availablePhotos.length];
         cursor += 1;
         return { ...item, ...photoPatch(photo), focalX: 50, focalY: 50 };
       }),
@@ -1422,9 +1444,9 @@ export function StudioPage({ navigate, params, products = [], SmartImage = Defau
     <StudioComponentContext.Provider value={{ SmartImage, Logo }}>
       <div className="studio-app" style={{ background: "var(--ink)", color: "var(--paper)", height: "calc(100vh - 50px)", minHeight: 640, display: "flex", flexDirection: "column", overflow: "hidden" }}>
       {/* Top toolbar */}
-      <StudioTopbar projectName={projectName} setProjectName={setProjectName} savedAt={savedAt} navigate={navigate} product={product} albumReady={albumReady} filledSlots={filledSlots} totalSlots={totalSlots} onPreview={() => setPreviewOpen(true)} onDownloadPdf={handleDownloadPdf} onSaveAndCheckout={handleSaveAndCheckout} onRandomFill={randomFillAllSpreads} onRestartDesign={restartDesignFromScratch} hasPhotos={photoBin.some((photo) => photo.src && !photo.uploading && !photo.uploadError)} exportingPdf={exportingPdf} savingDesign={savingDesign} saveError={saveError} />
+      <StudioTopbar projectName={projectName} setProjectName={setProjectName} savedAt={savedAt} navigate={navigate} product={product} albumReady={albumReady} filledSlots={filledSlots} totalSlots={totalSlots} onPreview={() => setPreviewOpen(true)} onDownloadPdf={handleDownloadPdf} onSaveAndCheckout={handleSaveAndCheckout} onFillPages={fillEmptyPages} onRandomFill={randomFillAllSpreads} onRestartDesign={restartDesignFromScratch} hasPhotos={photoBin.some((photo) => photo.src && !photo.uploading && !photo.uploadError)} exportingPdf={exportingPdf} savingDesign={savingDesign} saveError={saveError} />
 
-      <div style={{ flex: 1, display: "grid", gridTemplateColumns: "72px 280px 1fr 320px", overflow: "hidden", minHeight: 0 }}>
+      <div className="studio-workspace" style={{ flex: 1, display: "grid", gridTemplateColumns: "72px 280px 1fr 320px", overflow: "hidden", minHeight: 0 }}>
         {/* Tool rail */}
         <StudioRail active={activeTool} setActive={setActiveTool} />
 
@@ -1435,7 +1457,7 @@ export function StudioPage({ navigate, params, products = [], SmartImage = Defau
         <StudioCanvas spread={activeSpreadData} zoom={zoom} setZoom={setZoom} activeIndex={activeSpread} totalSpreads={spreads.length} setActiveSpread={setActiveSpread} selectedItemId={selectedItemId} setSelectedItemId={(itemId) => { setSelectedItemForSpread(activeSpread, itemId); setSelectedTextForSpread(activeSpread, null); }} selectedTextId={selectedTextId} setSelectedTextId={selectTextItem} onPlacePhoto={placePhoto} onUpdateItem={updateItem} onRemoveImageSection={removeImageSection} onUpdateTextItem={updateTextItem} onDeleteTextItem={removeTextItem} onBeginTransform={saveHistorySnapshot} />
 
         {/* Right panel */}
-        <StudioRightPanel layout={activeLayout} setLayout={applyLayout} aspectFilter={aspectFilter} setAspectFilter={setAspectFilter} selectedItem={selectedItem} onUpdateItem={updateItem} onAddImageSection={addImageSection} onRemoveImageSection={() => selectedItem && removeImageSection(selectedItem.id)} onRemoveImage={() => selectedItem && updateItem(selectedItem.id, clearPhotoPatch())} onAutofill={autofillRemaining} albumReady={albumReady} filledSlots={filledSlots} totalSlots={totalSlots} hasPhotos={photoBin.length > 0} />
+        <StudioRightPanel layout={activeLayout} setLayout={applyLayout} aspectFilter={aspectFilter} setAspectFilter={setAspectFilter} selectedItem={selectedItem} onUpdateItem={updateItem} onAddImageSection={addImageSection} onRemoveImageSection={() => selectedItem && removeImageSection(selectedItem.id)} onRemoveImage={() => selectedItem && updateItem(selectedItem.id, clearPhotoPatch())} onAutofill={autofillRemaining} albumReady={albumReady} filledSlots={filledSlots} totalSlots={totalSlots} hasPhotos={photoBin.some((photo) => photo.src && !photo.uploading && !photo.uploadError)} />
       </div>
       <input ref={uploadInputRef} type="file" accept="image/*,.heic,.heif,.tif,.tiff" multiple onChange={handleUploadLibrary} style={{ display: "none" }} />
 
@@ -1447,10 +1469,10 @@ export function StudioPage({ navigate, params, products = [], SmartImage = Defau
   );
 }
 
-function StudioTopbar({ projectName, setProjectName, savedAt, navigate, product, albumReady, filledSlots, totalSlots, onPreview, onDownloadPdf, onSaveAndCheckout, onRandomFill, onRestartDesign, hasPhotos, exportingPdf, savingDesign, saveError }) {
+function StudioTopbar({ projectName, setProjectName, savedAt, navigate, product, albumReady, filledSlots, totalSlots, onPreview, onDownloadPdf, onSaveAndCheckout, onFillPages, onRandomFill, onRestartDesign, hasPhotos, exportingPdf, savingDesign, saveError }) {
   const { Logo } = useStudioComponents();
   return (
-    <div style={{ borderBottom: "1px solid rgba(255,255,255,0.08)", padding: "14px 20px", display: "flex", justifyContent: "space-between", alignItems: "center", background: "var(--ink)" }}>
+    <div className="studio-topbar" style={{ borderBottom: "1px solid rgba(255,255,255,0.08)", padding: "14px 20px", display: "flex", justifyContent: "space-between", alignItems: "center", background: "var(--ink)" }}>
       <div style={{ display: "flex", alignItems: "center", gap: 20 }}>
         <button onClick={() => navigate("home")} style={{ height: 18, color: "var(--bg)" }}>
           <Logo color="var(--bg)" />
@@ -1498,7 +1520,13 @@ function StudioTopbar({ projectName, setProjectName, savedAt, navigate, product,
             {exportingPdf ? "Preparing PDF..." : "Download PDF"}
           </button>
         ) : (
-          <button className="btn btn-sm" style={{ color: "rgba(244,239,230,0.65)", border: "1px solid rgba(255,255,255,0.16)", cursor: "default" }}>
+          <button
+            className="btn btn-sm"
+            onClick={onFillPages}
+            disabled={!hasPhotos || totalSlots === 0}
+            title={!hasPhotos ? "Upload photos before filling pages" : totalSlots === 0 ? "Add an image frame before filling pages" : "Fill empty frames across the album, keeping photos already placed. Photos repeat if needed."}
+            style={{ color: "rgba(244,239,230,0.85)", border: "1px solid rgba(255,255,255,0.16)", opacity: hasPhotos && totalSlots > 0 ? 1 : 0.45 }}
+          >
             Fill pages · {filledSlots}/{totalSlots}
           </button>
         )}
@@ -1509,7 +1537,7 @@ function StudioTopbar({ projectName, setProjectName, savedAt, navigate, product,
           title={albumReady ? "Save album design to cart" : "Fill every image frame before saving"}
           style={{ opacity: albumReady && !savingDesign ? 1 : 0.45, cursor: albumReady && !savingDesign ? "pointer" : "default" }}
         >
-          {savingDesign ? "Saving design PDF..." : albumReady ? `Save & Checkout · $${product.price}` : `Fill pages · ${filledSlots}/${totalSlots}`}
+          {savingDesign ? "Saving design PDF..." : `Save & Checkout · $${product.price}`}
         </button>
       </div>
     </div>
@@ -1560,7 +1588,7 @@ function AlbumPreviewOverlay({ spreads, projectName, onClose }) {
   }, [onClose, pageSpreads.length, previewIndex, turning]);
 
   return (
-    <div style={{ position: "fixed", inset: 0, zIndex: 50, background: "radial-gradient(circle at 50% 20%, rgba(82,72,58,0.94), rgba(18,15,12,0.98) 58%)", display: "flex", flexDirection: "column", color: "var(--paper)" }}>
+    <div className="studio-preview" style={{ position: "fixed", inset: 0, zIndex: 50, background: "radial-gradient(circle at 50% 20%, rgba(82,72,58,0.94), rgba(18,15,12,0.98) 58%)", display: "flex", flexDirection: "column", color: "var(--paper)" }}>
       <div style={{ height: 66, padding: "0 24px", display: "flex", alignItems: "center", justifyContent: "space-between", borderBottom: "1px solid rgba(255,255,255,0.08)" }}>
         <div>
           <div style={{ fontSize: 12, color: "rgba(244,239,230,0.52)", textTransform: "uppercase", letterSpacing: 0.08 }}>Album preview</div>
@@ -1571,12 +1599,12 @@ function AlbumPreviewOverlay({ spreads, projectName, onClose }) {
         </button>
       </div>
 
-      <div style={{ flex: 1, minHeight: 0, display: "grid", gridTemplateColumns: "88px minmax(320px, 1fr) 88px", alignItems: "center", gap: 18, padding: "28px 22px 34px", perspective: 1800 }}>
+      <div className="studio-preview-pages" style={{ flex: 1, minHeight: 0, display: "grid", gridTemplateColumns: "88px minmax(320px, 1fr) 88px", alignItems: "center", gap: 18, padding: "28px 22px 34px", perspective: 1800 }}>
         <button className="icon-btn" onClick={() => turnTo(previewIndex - 1)} disabled={!canGoBack || turning} title="Previous page" style={{ justifySelf: "center", width: 54, height: 54, color: canGoBack ? "var(--paper)" : "rgba(244,239,230,0.22)", background: "rgba(255,255,255,0.07)", cursor: canGoBack ? "pointer" : "default" }}>
           <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.6"><path d="M15 18l-6-6 6-6"/></svg>
         </button>
 
-        <div onClick={handleBookClick} style={{ justifySelf: "center", width: "min(78vw, 920px)", transformStyle: "preserve-3d", cursor: previewIndex < 0 || canGoBack || canGoNext ? "pointer" : "default" }}>
+        <div className="studio-preview-book" onClick={handleBookClick} style={{ justifySelf: "center", width: "min(78vw, 920px)", transformStyle: "preserve-3d", cursor: previewIndex < 0 || canGoBack || canGoNext ? "pointer" : "default" }}>
           {previewIndex < 0 ? (
             <PreviewCover projectName={projectName} coverSpread={coverSpread} />
           ) : previewIndex === backCoverIndex && backCoverSpread ? (
@@ -1636,7 +1664,7 @@ function AlbumPreviewOverlay({ spreads, projectName, onClose }) {
 function PreviewCover({ projectName, coverSpread, label = "Safarnama Album" }) {
   const hasCustomCoverText = (coverSpread?.textItems || []).length > 0;
   return (
-    <div style={{ width: "min(58vh, 430px)", aspectRatio: "1", margin: "0 auto", position: "relative", transform: "rotateX(4deg) rotateY(-14deg)", transformStyle: "preserve-3d", filter: "drop-shadow(0 34px 46px rgba(0,0,0,0.48))" }}>
+    <div className="studio-preview-cover" style={{ width: "min(58vh, 430px)", aspectRatio: "1", margin: "0 auto", position: "relative", transform: "rotateX(4deg) rotateY(-14deg)", transformStyle: "preserve-3d", filter: "drop-shadow(0 34px 46px rgba(0,0,0,0.48))" }}>
       <div style={{ position: "absolute", inset: 0, borderRadius: 12, overflow: "hidden", background: coverSpread?.backgroundColor || "#2E211B", boxShadow: "inset 18px 0 22px rgba(0,0,0,0.34), inset -1px 0 0 rgba(255,255,255,0.1)" }}>
         <PreviewSpreadArtwork spread={coverSpread} />
         <div style={{ position: "absolute", inset: 0, background: "linear-gradient(90deg, rgba(0,0,0,0.50), rgba(255,255,255,0.04) 34%, rgba(0,0,0,0.18) 100%)" }}></div>
@@ -1723,7 +1751,7 @@ function StudioRail({ active, setActive }) {
     { id: "info", icon: <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.6"><circle cx="12" cy="12" r="10"/><line x1="12" y1="16" x2="12" y2="12"/><line x1="12" y1="8" x2="12.01" y2="8"/></svg>, label: "Info" },
   ];
   return (
-    <div style={{ background: "var(--ink-2)", borderRight: "1px solid rgba(255,255,255,0.08)", display: "flex", flexDirection: "column", padding: "16px 0", gap: 4 }}>
+    <div className="studio-rail" style={{ background: "var(--ink-2)", borderRight: "1px solid rgba(255,255,255,0.08)", display: "flex", flexDirection: "column", padding: "16px 0", gap: 4 }}>
       {tools.map(t => (
         <button key={t.id} onClick={() => setActive(t.id)} title={t.label}
           style={{
@@ -1744,7 +1772,7 @@ function StudioRail({ active, setActive }) {
 function StudioLeftPanel({ tool, photoBin, spreads, activeSpread, setActiveSpread, onPickPhoto, onAddSpread, onUploadClick, selectedText, onAddText, onUpdateText, onRemoveText, backgroundColor, onUpdateBackground }) {
   if (tool === "pages") {
     return (
-      <div style={{ background: "var(--ink-2)", borderRight: "1px solid rgba(255,255,255,0.08)", overflowY: "auto", padding: 18 }}>
+      <div className="studio-library" style={{ background: "var(--ink-2)", borderRight: "1px solid rgba(255,255,255,0.08)", overflowY: "auto", padding: 18 }}>
         <div style={{ fontSize: 11, color: "rgba(244,239,230,0.5)", letterSpacing: 0.06, textTransform: "uppercase", marginBottom: 14 }}>Pages · {spreads.length}</div>
         <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 10 }}>
           {spreads.map((s, i) => (
@@ -1815,7 +1843,7 @@ function StudioLeftPanel({ tool, photoBin, spreads, activeSpread, setActiveSprea
   }
   if (tool === "text") {
     return (
-      <div style={{ background: "var(--ink-2)", borderRight: "1px solid rgba(255,255,255,0.08)", overflowY: "auto", padding: 18 }}>
+      <div className="studio-library" style={{ background: "var(--ink-2)", borderRight: "1px solid rgba(255,255,255,0.08)", overflowY: "auto", padding: 18 }}>
         <div style={{ fontSize: 11, color: "rgba(244,239,230,0.5)", letterSpacing: 0.06, textTransform: "uppercase", marginBottom: 14 }}>Text editor</div>
         <div style={{ display: "grid", gridTemplateColumns: "1fr", gap: 8, marginBottom: 18 }}>
           <button className="btn btn-sm" onClick={() => onAddText("heading")} style={{ width: "100%", background: "rgba(154,107,63,0.16)", color: "var(--accent-2)" }}>Add heading</button>
@@ -1884,7 +1912,7 @@ function StudioLeftPanel({ tool, photoBin, spreads, activeSpread, setActiveSprea
   }
   if (tool === "background") {
     return (
-      <div style={{ background: "var(--ink-2)", borderRight: "1px solid rgba(255,255,255,0.08)", overflowY: "auto", padding: 18 }}>
+      <div className="studio-library" style={{ background: "var(--ink-2)", borderRight: "1px solid rgba(255,255,255,0.08)", overflowY: "auto", padding: 18 }}>
         <div style={{ fontSize: 11, color: "rgba(244,239,230,0.5)", letterSpacing: 0.06, textTransform: "uppercase", marginBottom: 14 }}>Page background</div>
         <div style={{ border: "1px solid rgba(255,255,255,0.08)", borderRadius: 8, padding: 14, background: "rgba(255,255,255,0.03)", marginBottom: 16 }}>
           <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", gap: 12, marginBottom: 12 }}>
@@ -1921,7 +1949,7 @@ function StudioLeftPanel({ tool, photoBin, spreads, activeSpread, setActiveSprea
   }
   // default = layouts list
   return (
-    <div style={{ background: "var(--ink-2)", borderRight: "1px solid rgba(255,255,255,0.08)", overflowY: "auto", padding: 18 }}>
+    <div className="studio-library" style={{ background: "var(--ink-2)", borderRight: "1px solid rgba(255,255,255,0.08)", overflowY: "auto", padding: 18 }}>
       <div style={{ fontSize: 11, color: "rgba(244,239,230,0.5)", letterSpacing: 0.06, textTransform: "uppercase", marginBottom: 14 }}>{tool} options</div>
       <div style={{ fontSize: 13, color: "rgba(244,239,230,0.7)", lineHeight: 1.6 }}>Select an item from the rail to configure it. Tap an element on the canvas to inspect it.</div>
     </div>
@@ -1932,6 +1960,19 @@ function StudioCanvas({ spread, zoom, setZoom, activeIndex, totalSpreads, setAct
   const bg = spread.backgroundColor || DEFAULT_SPREAD_BACKGROUND;
   const isCover = isCoverLayout(spread.layout);
   const canvasWidth = isCover ? 360 : 720;
+  const canvasHostRef = useRef(null);
+  const [canvasSpace, setCanvasSpace] = useState({ width: 720, height: 360 });
+  useEffect(() => {
+    const host = canvasHostRef.current;
+    if (!host) return;
+    const observer = new ResizeObserver(([entry]) => {
+      setCanvasSpace({ width: entry.contentRect.width, height: entry.contentRect.height });
+    });
+    observer.observe(host);
+    return () => observer.disconnect();
+  }, []);
+  const fitScale = Math.max(0.05, Math.min(1, canvasSpace.width / canvasWidth, canvasSpace.height / 360));
+  const canvasScale = fitScale * zoom / 100;
   const spreadRef = useRef(null);
   const dragRef = useRef(null);
 
@@ -1969,9 +2010,11 @@ function StudioCanvas({ spread, zoom, setZoom, activeIndex, totalSpreads, setAct
     const handleUp = () => { dragRef.current = null; };
     window.addEventListener("pointermove", handleMove);
     window.addEventListener("pointerup", handleUp);
+    window.addEventListener("pointercancel", handleUp);
     return () => {
       window.removeEventListener("pointermove", handleMove);
       window.removeEventListener("pointerup", handleUp);
+      window.removeEventListener("pointercancel", handleUp);
     };
   }, [onBeginTransform, onUpdateItem, onUpdateTextItem]);
 
@@ -1989,7 +2032,7 @@ function StudioCanvas({ spread, zoom, setZoom, activeIndex, totalSpreads, setAct
   };
 
   return (
-    <div style={{ background: "linear-gradient(180deg, #1F1C19 0%, #15120F 100%)", position: "relative", display: "flex", alignItems: "center", justifyContent: "center", padding: 40, overflow: "hidden" }}>
+    <div className="studio-canvas" style={{ background: "linear-gradient(180deg, #1F1C19 0%, #15120F 100%)", position: "relative", display: "flex", alignItems: "center", justifyContent: "center", padding: 40, overflow: "hidden" }}>
       {/* Prev/Next */}
       <button className="icon-btn" onClick={() => setActiveSpread(Math.max(0, activeIndex - 1))} style={{ position: "absolute", left: 16, top: "50%", transform: "translateY(-50%)", color: "rgba(244,239,230,0.45)", width: 44, height: 44, background: "rgba(255,255,255,0.04)" }}>
         <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.5"><path d="M15 18l-6-6 6-6"/></svg>
@@ -1999,7 +2042,9 @@ function StudioCanvas({ spread, zoom, setZoom, activeIndex, totalSpreads, setAct
       </button>
 
       {/* Spread */}
-      <div style={{ transform: `scale(${zoom/100})`, transformOrigin: "center", transition: "transform 0.2s" }}>
+      <div className="studio-canvas-viewport" ref={canvasHostRef}>
+      <div className="studio-canvas-sized" style={{ width: canvasWidth * canvasScale, height: 360 * canvasScale, flexShrink: 0 }}>
+        <div style={{ width: canvasWidth, height: 360, transform: `scale(${canvasScale})`, transformOrigin: "top left", transition: "transform 0.2s" }}>
         <div ref={spreadRef} onDrop={handleCanvasDrop} onDragOver={(event) => event.preventDefault()} style={{ display: "flex", boxShadow: "0 30px 80px -10px rgba(0,0,0,0.5)", position: "relative", width: canvasWidth, height: 360, background: bg, borderRadius: isCover ? 8 : 0, overflow: "hidden" }}>
           {isCover ? (
             <CoverPageSurface spread={spread} />
@@ -2049,8 +2094,11 @@ function StudioCanvas({ spread, zoom, setZoom, activeIndex, totalSpreads, setAct
         </div>
       </div>
 
+      </div>
+      </div>
+
       {/* Zoom */}
-      <div style={{ position: "absolute", bottom: 20, left: 20, display: "flex", alignItems: "center", gap: 10, background: "rgba(0,0,0,0.4)", padding: "6px 12px", borderRadius: "var(--r-pill)", fontSize: 12, color: "rgba(244,239,230,0.8)" }}>
+      <div className="studio-zoom" style={{ position: "absolute", bottom: 20, left: 20, display: "flex", alignItems: "center", gap: 10, background: "rgba(0,0,0,0.4)", padding: "6px 12px", borderRadius: "var(--r-pill)", fontSize: 12, color: "rgba(244,239,230,0.8)" }}>
         <button onClick={() => setZoom(Math.max(40, zoom - 10))}>−</button>
         <span style={{ minWidth: 36, textAlign: "center" }}>{zoom}%</span>
         <button onClick={() => setZoom(Math.min(180, zoom + 10))}>+</button>
@@ -2102,6 +2150,7 @@ function PhotoFrame({ item, selected, onSelect, onPlacePhoto, onDelete, onStartD
   return (
     <div
       ref={frameRef}
+      className="studio-editable-frame"
       onPointerDown={(event) => onStartDrag(event, "move")}
       onClick={(event) => { event.stopPropagation(); onSelect(); }}
       onDrop={handleDrop}
@@ -2162,6 +2211,7 @@ function PhotoFrame({ item, selected, onSelect, onPlacePhoto, onDelete, onStartD
 function TextFrame({ item, selected, onSelect, onDelete, onStartDrag }) {
   return (
     <div
+      className="studio-editable-frame"
       onPointerDown={(event) => onStartDrag(event, "move")}
       onClick={(event) => { event.stopPropagation(); onSelect(); }}
       style={{
@@ -2275,7 +2325,7 @@ function StudioRightPanel({ layout, setLayout, aspectFilter, setAspectFilter, se
     ],
   };
   return (
-    <div style={{ background: "var(--ink-2)", borderLeft: "1px solid rgba(255,255,255,0.08)", overflowY: "auto", padding: 18 }}>
+    <div className="studio-inspector" style={{ background: "var(--ink-2)", borderLeft: "1px solid rgba(255,255,255,0.08)", overflowY: "auto", padding: 18 }}>
       <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: 16 }}>
         <div style={{ fontSize: 13, color: "var(--paper)" }}>Layout</div>
         <select className="select" style={{ width: "auto", background: "rgba(255,255,255,0.06)", border: "1px solid rgba(255,255,255,0.1)", color: "var(--paper)", fontSize: 12, padding: "6px 10px" }}>
@@ -2435,7 +2485,7 @@ function LayoutPreview({ type }) {
 
 function StudioFilmstrip({ spreads, active, setActive, onAddSpread }) {
   return (
-    <div style={{ background: "var(--ink-2)", borderTop: "1px solid rgba(255,255,255,0.08)", padding: "12px 20px", display: "flex", alignItems: "center", gap: 6, overflowX: "auto", height: 110 }}>
+    <div className="studio-filmstrip" style={{ background: "var(--ink-2)", borderTop: "1px solid rgba(255,255,255,0.08)", padding: "12px 20px", display: "flex", alignItems: "center", gap: 6, overflowX: "auto", height: 110 }}>
       {spreads.map((s, i) => (
         <button key={i} onClick={() => setActive(i)} style={{ flexShrink: 0, height: 76, aspectRatio: isCoverLayout(s.layout) ? "1" : "1.4/1", padding: 0, borderRadius: 4, overflow: "hidden", border: i === active ? "2px solid var(--accent)" : "1px solid rgba(255,255,255,0.08)", background: "var(--paper)", cursor: "pointer", position: "relative" }}>
           <MiniSpread spread={s} />

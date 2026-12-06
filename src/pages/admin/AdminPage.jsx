@@ -438,7 +438,7 @@ export function AdminPage() {
     <div className="admin-page">
       <section style={{ padding: "10px 0 28px" }}>
         <div className="container">
-          <div style={{ display: "flex", justifyContent: "space-between", gap: 24, alignItems: "end", marginBottom: 14 }}>
+          <div className="responsive-row" style={{ display: "flex", justifyContent: "space-between", gap: 24, alignItems: "end", marginBottom: 14 }}>
             <div>
               <h1 className="headline" style={{ margin: "6px 0 0", fontSize: "clamp(28px, 3vw, 44px)" }}>Orders and album files.</h1>
               {/* <p style={{ margin: 0, color: "var(--ink-3)", fontSize: 15, lineHeight: 1.6, maxWidth: 680 }}>
@@ -450,7 +450,7 @@ export function AdminPage() {
             </button>
           </div>
 
-          <div style={{ display: "grid", gridTemplateColumns: "repeat(4, minmax(0, 1fr))", gap: 10, marginBottom: 12 }}>
+          <div className="responsive-cards" style={{ display: "grid", gridTemplateColumns: "repeat(4, minmax(0, 1fr))", gap: 10, marginBottom: 12 }}>
             <AdminStat label="Checkouts" value={stats.checkouts} />
             <AdminStat label="Paid" value={stats.paid} />
             <AdminStat label="Album jobs" value={stats.designs} />
@@ -553,7 +553,7 @@ function AdminOrdersTable({ checkouts, busyAction, onDownloadPdf, onDownloadAsse
                 <td>
                   <div className="admin-job-title">{checkout.appOrderId || checkout.appCartId}</div>
                   <div className="admin-job-meta">{formatDate(checkout.createdAt)}</div>
-                  <div style={{ display: "flex", gap: 6, alignItems: "center", flexWrap: "wrap", marginTop: 8 }}>
+                  <div className="responsive-row" style={{ display: "flex", gap: 6, alignItems: "center", flexWrap: "wrap", marginTop: 8 }}>
                     <span className="tag">{checkout.status || "checkout_created"}</span>
                     <span className="admin-job-meta" style={{ marginTop: 0 }}>{itemCount} item{itemCount === 1 ? "" : "s"}</span>
                   </div>
