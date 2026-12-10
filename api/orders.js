@@ -1,5 +1,6 @@
 import { getQueryParam, handleOptions, readJsonBody, sendJson } from "../serverless/http.js";
 import { store } from "../serverless/supabase.js";
+import { requireUser } from "../serverless/auth.js";
 
 const ORDER_STATUSES = [
   "Order received",
@@ -14,9 +15,11 @@ export default async function handler(req, res) {
   if (handleOptions(req, res)) return;
 
   try {
+    const user = await requireUser(req, res, req.method === "PATCH" ? ["admin"] : ["admin", "general_user"]);
+    if (!user) return;
     if (req.method === "GET") {
       const appCartId = getQueryParam(req, "app_cart_id").trim();
-      const orders = await store.listOrders({ appCartId });
+      const orders = await store.listOrders({ appCartId, userId: user.role === "admin" ? null : user.id });
       sendJson(res, 200, { orders });
       return;
     }

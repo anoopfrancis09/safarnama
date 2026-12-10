@@ -1,6 +1,9 @@
+import { matchesProductOption, formatCurrency, getDefaultProductSelection, findMatchingVariant } from "./productPricing.js";
 import React from "react";
 import { StudioPage, UploadPage } from "./pages/studio/StudioPage.jsx";
 import AdminPage from "./pages/admin/AdminPage.jsx";
+import AuthPage from "./pages/auth/AuthPage.jsx";
+import { authenticatedFetch, supabase, useAppAuth } from "./auth.js";
 import "./styles.css";
 
 // ===== shared.jsx =====
@@ -261,16 +264,19 @@ async function shopifyStorefrontRequest(query, variables = {}, signal) {
   return payload.data;
 }
 
+// Do not show demo prices while Shopify is loading or unavailable.
+const UNPRICED_PRODUCTS = FALLBACK_PRODUCTS.map((product) => ({ ...product, price: null }));
+
 function useShopifyProducts() {
   const [state, setState] = useState({
-    products: FALLBACK_PRODUCTS,
+    products: UNPRICED_PRODUCTS,
     loading: true,
     error: null,
   });
 
   useEffect(() => {
     if (!SHOPIFY_CONFIG.storeDomain || !SHOPIFY_CONFIG.storefrontToken) {
-      setState({ products: FALLBACK_PRODUCTS, loading: false, error: "Missing Shopify environment variables." });
+      setState({ products: UNPRICED_PRODUCTS, loading: false, error: "Missing Shopify environment variables." });
       return;
     }
 
@@ -284,14 +290,14 @@ function useShopifyProducts() {
           .filter(Boolean);
 
         setState({
-          products: shopifyProducts.length ? shopifyProducts : FALLBACK_PRODUCTS,
+          products: shopifyProducts.length ? shopifyProducts : UNPRICED_PRODUCTS,
           loading: false,
           error: null,
         });
       } catch (err) {
         if (err.name === "AbortError") return;
         console.error("Unable to load Shopify products", err);
-        setState({ products: FALLBACK_PRODUCTS, loading: false, error: err.message });
+        setState({ products: UNPRICED_PRODUCTS, loading: false, error: err.message });
       }
     }
 
@@ -306,7 +312,9 @@ function mapShopifyProduct(product, index) {
   const fallback = FALLBACK_PRODUCTS[index % FALLBACK_PRODUCTS.length];
   const images = product.images?.nodes?.map((image) => image.url).filter(Boolean) || [];
   const variants = (product.variants?.nodes || []).map(mapShopifyVariant);
-  const prices = variants
+  const purchasableVariants = variants.filter((variant) => variant.availableForSale);
+  const pricedVariants = purchasableVariants.length ? purchasableVariants : variants;
+  const prices = pricedVariants
     .map((variant) => variant.price)
     .filter((amount) => Number.isFinite(amount));
   const currency = variants.find((variant) => variant.currency)?.currency || "AUD";
@@ -314,7 +322,7 @@ function mapShopifyProduct(product, index) {
   const sizes = getOptionValues(product, ["size"]) || fallback.sizes;
   const pages = getPageValues(product) || fallback.pages;
   const cover = getOptionValues(product, ["cover", "material"]) || fallback.cover;
-  const paper = getOptionValues(product, ["paper", "quality"]) || fallback.paper;
+  const paper = getOptionValues(product, ["paper", "quality"]) || [];
   const tier = getMetafield(product, "tier") || getTierFromTags(product.tags) || fallback.tier;
   const description = (product.description || "").trim();
 
@@ -322,7 +330,8 @@ function mapShopifyProduct(product, index) {
     slug: product.handle,
     name: product.title,
     tagline: getMetafield(product, "tagline") || excerptText(description) || fallback.tagline,
-    price: prices.length ? Math.min(...prices) : fallback.price,
+    price: prices.length ? Math.min(...prices) : null,
+    priceVaries: new Set(prices).size > 1,
     currency,
     sizes,
     pages,
@@ -358,9 +367,11 @@ function getTierFromTags(tags = []) {
   return tags.find((tag) => /^(Petite|Signature|Heritage)$/i.test(tag));
 }
 
+
+
 function getOptionValues(product, names) {
   const optionValues = product.options
-    ?.find((option) => names.some((name) => option.name.toLowerCase().includes(name)))
+    ?.find((option) => matchesProductOption(option.name, names))
     ?.values
     ?.filter((value) => value && value !== "Default Title");
 
@@ -368,7 +379,7 @@ function getOptionValues(product, names) {
 
   const variantValues = product.variants?.nodes
     ?.flatMap((variant) => variant.selectedOptions || [])
-    ?.filter((option) => names.some((name) => option.name.toLowerCase().includes(name)))
+    ?.filter((option) => matchesProductOption(option.name, names))
     ?.map((option) => option.value)
     ?.filter((value) => value && value !== "Default Title");
 
@@ -397,17 +408,9 @@ function excerptText(text, limit = 132) {
   return `${normalized.slice(0, limit).replace(/\s+\S*$/, "")}...`;
 }
 
-function formatCurrency(amount, currency = "AUD") {
-  return new Intl.NumberFormat("en-AU", {
-    style: "currency",
-    currency,
-    maximumFractionDigits: amount % 1 === 0 ? 0 : 2,
-  }).format(amount);
-}
 
-function getConfiguredUnitPrice(product, pages, cover) {
-  return product.price + (pages > 40 ? (pages - 40) * 4 : 0) + (cover.includes("leather") || cover.includes("silk") || cover.includes("Brocade") ? 60 : 0);
-}
+
+
 
 function cartItemKey({ slug, size, pages, cover, paper }) {
   return [slug, size, pages, cover, paper].join("::");
@@ -415,7 +418,10 @@ function cartItemKey({ slug, size, pages, cover, paper }) {
 
 function buildCartItem({ product, size, pages, cover, paper, qty, albumDesign, project, status, professionalDesignRequest }) {
   const variant = findMatchingVariant(product, { size, pages, cover, paper });
-  const price = variant?.price || getConfiguredUnitPrice(product, pages, cover);
+  const price = variant?.price ?? (product.variants ? null : product.price);
+  if (product.variants && (!variant || !variant.availableForSale || !Number.isFinite(price))) {
+    throw new Error("This combination is unavailable. Please choose another configuration.");
+  }
   const key = cartItemKey({ slug: product.slug, size, pages, cover, paper });
   const id = professionalDesignRequest?.requested ? `${key}::team-design::${Date.now()}` : key;
   const configParts = [size, `${pages} pages`, cover, paper].filter(Boolean);
@@ -444,44 +450,11 @@ function cartItemCount(items) {
   return items.reduce((sum, item) => sum + item.qty, 0);
 }
 
-function normalizeOption(value) {
-  return String(value || "").toLowerCase().replace(/[^a-z0-9]+/g, "");
-}
 
-function optionMatches(selectedOption, names, value) {
-  if (!value) return false;
-  const optionName = selectedOption.name.toLowerCase();
-  return names.some((name) => optionName.includes(name)) && normalizeOption(selectedOption.value) === normalizeOption(value);
-}
 
-function findMatchingVariant(product, selections) {
-  const variants = product.variants || [];
-  if (!variants.length) return null;
 
-  const available = variants.filter((variant) => variant.availableForSale);
-  const candidates = available.length ? available : variants;
-  const desiredOptions = [
-    { names: ["size"], value: selections.size },
-    { names: ["page"], value: selections.pages },
-    { names: ["cover", "material"], value: selections.cover },
-    { names: ["paper", "quality"], value: selections.paper },
-  ];
 
-  const scored = candidates.map((variant) => {
-    const score = desiredOptions.reduce((total, desired) => {
-      return total + (variant.selectedOptions.some((option) => optionMatches(option, desired.names, desired.value)) ? 1 : 0);
-    }, 0);
-    return { variant, score };
-  });
 
-  scored.sort((a, b) => {
-    if (b.score !== a.score) return b.score - a.score;
-    if (a.variant.availableForSale !== b.variant.availableForSale) return a.variant.availableForSale ? -1 : 1;
-    return (a.variant.price || Infinity) - (b.variant.price || Infinity);
-  });
-
-  return scored[0]?.variant || null;
-}
 
 function createShopifyCartAttributes(item) {
   return [
@@ -528,7 +501,7 @@ async function createShopifyCheckout(items) {
     };
   });
 
-  const response = await fetch(`${API_BASE_URL}/api/checkout`, {
+  const response = await authenticatedFetch(`${API_BASE_URL}/api/checkout`, {
     method: "POST",
     headers: { "Content-Type": "application/json" },
     body: JSON.stringify({ items: checkoutItems }),
@@ -568,7 +541,7 @@ async function fetchOrderStatus(appOrderId) {
     throw new Error("Enter your Safarnama order ID.");
   }
 
-  const response = await fetch(`${API_BASE_URL}/api/order-status?app_order_id=${encodeURIComponent(cleanId)}`);
+  const response = await authenticatedFetch(`${API_BASE_URL}/api/order-status?app_order_id=${encodeURIComponent(cleanId)}`);
   const data = await response.json().catch(() => ({}));
 
   if (!response.ok) {
@@ -663,7 +636,7 @@ function Stars({ rating = 5, size = 12, color = "var(--accent)" }) {
 }
 
 // ============ Top nav ============
-function TopNav({ active, navigate, cartCount = 0 }) {
+function TopNav({ active, navigate, cartCount = 0, role, signedIn }) {
   return (
     <nav className="nav">
       <div className="nav-inner">
@@ -678,21 +651,22 @@ function TopNav({ active, navigate, cartCount = 0 }) {
             <a className={`nav-link ${active === "blog" ? "active" : ""}`} onClick={() => navigate("blog")} style={{cursor:"pointer"}}>Journal</a>
             <a className={`nav-link ${active === "contact" ? "active" : ""}`} onClick={() => navigate("contact")} style={{cursor:"pointer"}}>Contact</a>
             <a className={`nav-link ${active === "status" ? "active" : ""}`} onClick={() => navigate("status")} style={{cursor:"pointer"}}>Order Status</a>
-            <a className={`nav-link ${active === "admin" ? "active" : ""}`} onClick={() => navigate("admin")} style={{cursor:"pointer"}}>Admin</a>
+            {role === "admin" && <a className={`nav-link ${active === "admin" ? "active" : ""}`} onClick={() => navigate("admin")} style={{cursor:"pointer"}}>Admin</a>}
           </div>
         </div>
         <div className="nav-actions">
           <button className="icon-btn" aria-label="Search">
             <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.6"><circle cx="11" cy="11" r="7"/><path d="m21 21-4.3-4.3"/></svg>
           </button>
-          <button className="icon-btn" aria-label="Account" onClick={() => navigate("account")}>
+          <button className="icon-btn" aria-label="Account" onClick={() => navigate(role === "admin" ? "admin" : "account")}>
             <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.6"><circle cx="12" cy="8" r="4"/><path d="M4 21c0-4 4-7 8-7s8 3 8 7"/></svg>
           </button>
-          <button className="icon-btn" aria-label="Cart" onClick={() => navigate("cart")}>
+          {role !== "admin" && <button className="icon-btn" aria-label="Cart" onClick={() => navigate("cart")}>
             <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.6"><path d="M3 5h2.5l2.5 11h11l2-8H7"/><circle cx="9" cy="20" r="1.5"/><circle cx="18" cy="20" r="1.5"/></svg>
             {cartCount > 0 && <span className="cart-count">{cartCount}</span>}
-          </button>
-          <button className="btn btn-primary btn-sm" onClick={() => navigate("shop")}>Start your album</button>
+          </button>}
+          {role !== "admin" && <button className="btn btn-primary btn-sm" onClick={() => navigate("shop")}>Start your album</button>}
+          {!signedIn && <button className="btn btn-ghost btn-sm" onClick={() => navigate("login")}>Sign in</button>}
         </div>
       </div>
       <Marquee />
@@ -1699,8 +1673,8 @@ function ProductCard({ product, navigate, variant = "tall", index = 0 }) {
           <p style={{ fontSize: 13, color: "var(--ink-3)", margin: 0, lineHeight: 1.4 }}>{product.tagline}</p>
         </div>
         <div style={{ textAlign: "right", flexShrink: 0 }}>
-          <div style={{ fontSize: 16, letterSpacing: "-0.01em" }}>${product.price}</div>
-          <div style={{ fontSize: 11, color: "var(--muted)" }}>AUD</div>
+          <div style={{ fontSize: 16, letterSpacing: "-0.01em" }}>{product.priceVaries ? "From " : ""}{formatCurrency(product.price, product.currency)}</div>
+          <div style={{ fontSize: 11, color: "var(--muted)" }}>{product.currency || "AUD"}</div>
         </div>
       </div>
       <div className="responsive-row" style={{ padding: "12px 4px 0", display: "flex", gap: 6, alignItems: "center" }}>
@@ -1914,8 +1888,8 @@ function ProductRow({ product, navigate }) {
         </div>
       </div>
       <div style={{ textAlign: "right", paddingRight: 24 }}>
-        <div style={{ fontSize: 20, letterSpacing: "-0.01em" }}>${product.price}</div>
-        <div style={{ fontSize: 11, color: "var(--muted)", marginBottom: 12 }}>AUD</div>
+        <div style={{ fontSize: 20, letterSpacing: "-0.01em" }}>{product.priceVaries ? "From " : ""}{formatCurrency(product.price, product.currency)}</div>
+        <div style={{ fontSize: 11, color: "var(--muted)", marginBottom: 12 }}>{product.currency || "AUD"}</div>
         <Stars rating={product.rating} size={12} />
         <div style={{ fontSize: 11, color: "var(--muted)", marginTop: 4 }}>{product.reviews} reviews</div>
       </div>
@@ -1964,30 +1938,111 @@ function ComparisonTable() {
   );
 }
 
+function ProductGallery({ product }) {
+  const images = product.images?.length ? product.images : [product.image];
+  const [activeImage, setActiveImage] = useState(0);
+  const trackRef = useRef(null);
+  const activeImageRef = useRef(0);
+  const selectedIndex = Math.min(activeImage, images.length - 1);
+
+  const showImage = (index) => {
+    const track = trackRef.current;
+    if (!track) return;
+    const next = Math.max(0, Math.min(index, images.length - 1));
+    track.scrollTo({
+      left: next * track.clientWidth,
+      behavior: window.matchMedia("(prefers-reduced-motion: reduce)").matches ? "instant" : "smooth",
+    });
+  };
+
+  useEffect(() => {
+    const track = trackRef.current;
+    if (!track) return;
+    const observer = new ResizeObserver(() => {
+      track.scrollTo({ left: activeImageRef.current * track.clientWidth, behavior: "instant" });
+    });
+    observer.observe(track);
+    return () => observer.disconnect();
+  }, []);
+
+  return (
+    <section className="product-gallery" aria-label={`${product.name} images`} aria-roledescription="carousel">
+      <div className="product-thumbnails" aria-label="Choose product image">
+        {images.map((src, index) => (
+          <button
+            type="button"
+            key={`${src}-${index}`}
+            aria-label={`View product image ${index + 1}`}
+            aria-pressed={index === selectedIndex}
+            onClick={() => showImage(index)}
+          >
+            <SmartImage src={src} alt="" className="img-fill" />
+          </button>
+        ))}
+      </div>
+      <div className="product-gallery-stage">
+        <div
+          className="product-gallery-track"
+          ref={trackRef}
+          tabIndex={0}
+          aria-label="Product images. Swipe or use the left and right arrow keys."
+          onScroll={(event) => {
+            const track = event.currentTarget;
+            if (!track.clientWidth) return;
+            const index = Math.max(0, Math.min(images.length - 1, Math.round(track.scrollLeft / track.clientWidth)));
+            activeImageRef.current = index;
+            setActiveImage(index);
+          }}
+          onKeyDown={(event) => {
+            if (event.key === "ArrowLeft" || event.key === "ArrowRight") {
+              event.preventDefault();
+              showImage(selectedIndex + (event.key === "ArrowRight" ? 1 : -1));
+            }
+          }}
+        >
+          {images.map((src, index) => (
+            <div className="product-gallery-slide" key={`${src}-${index}`} role="group" aria-roledescription="slide" aria-label={`${index + 1} of ${images.length}`}>
+              <SmartImage src={src} alt={`${product.name} — image ${index + 1}`} className="img-fill" />
+            </div>
+          ))}
+        </div>
+        {product.badge && <span className="tag dark product-gallery-badge">{product.badge}</span>}
+        {images.length > 1 && (
+          <>
+            <button type="button" className="icon-btn product-gallery-arrow product-gallery-prev" aria-label="Previous product image" disabled={selectedIndex === 0} onClick={() => showImage(selectedIndex - 1)}>‹</button>
+            <button type="button" className="icon-btn product-gallery-arrow product-gallery-next" aria-label="Next product image" disabled={selectedIndex === images.length - 1} onClick={() => showImage(selectedIndex + 1)}>›</button>
+          </>
+        )}
+        <span className="product-gallery-count" aria-live="polite" aria-atomic="true">{selectedIndex + 1} / {images.length}</span>
+      </div>
+    </section>
+  );
+}
+
 // ============ Product Detail ============
-function ProductPage({ navigate, params, onAddToCart }) {
+function ProductPage({ navigate, params, onAddToCart, role }) {
   const { products } = useProducts();
   const product = products.find(p => p.slug === params?.slug) || products[0];
-  const [size, setSize] = useState(product.sizes[0]);
-  const [pages, setPages] = useState(product.pages[1] || product.pages[0]);
-  const [cover, setCover] = useState(product.cover[0]);
-  const [paper, setPaper] = useState(product.paper[0]);
+  const defaults = getDefaultProductSelection(product);
+  const [size, setSize] = useState(defaults.size);
+  const [pages, setPages] = useState(defaults.pages);
+  const [cover, setCover] = useState(defaults.cover);
+  const [paper, setPaper] = useState(defaults.paper);
   const [qty, setQty] = useState(1);
-  const [activeImg, setActiveImg] = useState(0);
   const [added, setAdded] = useState(false);
   const [adding, setAdding] = useState(false);
   const addedTimer = useRef(null);
   const addingTimer = useRef(null);
 
   useEffect(() => {
-    setSize(product.sizes[0]);
-    setPages(product.pages[1] || product.pages[0]);
-    setCover(product.cover[0]);
-    setPaper(product.paper[0]);
-    setActiveImg(0);
+    const selection = getDefaultProductSelection(product);
+    setSize(selection.size);
+    setPages(selection.pages);
+    setCover(selection.cover);
+    setPaper(selection.paper);
     setAdded(false);
     setAdding(false);
-  }, [product.slug]);
+  }, [product]);
 
   useEffect(() => () => {
     clearTimeout(addedTimer.current);
@@ -1995,10 +2050,13 @@ function ProductPage({ navigate, params, onAddToCart }) {
   }, []);
 
   const selectedVariant = findMatchingVariant(product, { size, pages, cover, paper });
-  const unitPrice = selectedVariant?.price || getConfiguredUnitPrice(product, pages, cover);
-  const total = unitPrice * qty;
+  const unitPrice = selectedVariant?.price ?? (product.variants ? null : product.price);
+  const hasPrice = Number.isFinite(unitPrice);
+  const canPurchase = hasPrice && Boolean(selectedVariant?.availableForSale);
+  const total = hasPrice ? unitPrice * qty : null;
+  const selectedCurrency = selectedVariant?.currency || product.currency || "AUD";
   const addCurrentSelectionToCart = () => {
-    if (adding) return;
+    if (adding || !canPurchase) return;
     clearTimeout(addedTimer.current);
     clearTimeout(addingTimer.current);
     setAdding(true);
@@ -2025,20 +2083,7 @@ function ProductPage({ navigate, params, onAddToCart }) {
           </div>
 
           <div className="responsive-columns responsive-split" style={{ display: "grid", gridTemplateColumns: "1.2fr 1fr", gap: 80 }}>
-            {/* Gallery */}
-            <div>
-              <div style={{ aspectRatio: "1", borderRadius: "var(--r-xl)", overflow: "hidden", marginBottom: 16, position: "relative" }}>
-                <SmartImage src={product.images[activeImg]} alt={product.name} className="img-fill" />
-                {product.badge && <span className="tag dark" style={{ position: "absolute", top: 24, left: 24 }}>{product.badge}</span>}
-              </div>
-              <div className="product-thumbnails" style={{ display: "grid", gridTemplateColumns: `repeat(${product.images.length}, 1fr)`, gap: 12 }}>
-                {product.images.map((img, i) => (
-                  <button key={i} onClick={() => setActiveImg(i)} style={{ aspectRatio: "1", borderRadius: "var(--r-md)", overflow: "hidden", border: i === activeImg ? "2px solid var(--ink)" : "2px solid transparent", padding: 0, background: "transparent" }}>
-                    <SmartImage src={img} className="img-fill" />
-                  </button>
-                ))}
-              </div>
-            </div>
+            <ProductGallery key={product.slug} product={product} />
 
             {/* Configurator */}
             <div className="responsive-sticky" style={{ position: "sticky", top: 120, alignSelf: "start" }}>
@@ -2053,6 +2098,29 @@ function ProductPage({ navigate, params, onAddToCart }) {
                 <a style={{ fontSize: 13, color: "var(--accent-deep)", cursor: "pointer", textDecoration: "underline", textUnderlineOffset: 3 }}>Read all reviews</a>
               </div>
 
+              <div className="product-purchase">
+                <div className="product-price" role="status" aria-live="polite" aria-atomic="true">
+                  <span className="product-price-label">{qty > 1 ? `Total for ${qty} albums` : "Selected album price"}</span>
+                  <div className="product-price-amount">
+                    {hasPrice ? formatCurrency(total, selectedCurrency) : "Price unavailable"}
+                    {hasPrice && <span className="product-price-currency">{selectedCurrency}</span>}
+                  </div>
+                  <span className="product-price-detail">
+                    {hasPrice
+                      ? `${formatCurrency(unitPrice, selectedCurrency)} per album${paper ? ` · ${paper}` : ""}${!canPurchase ? " · Currently unavailable for purchase" : ""}`
+                      : "No Shopify price for this combination. Choose different options to purchase."}
+                  </span>
+                </div>
+                {role === "admin" ? <p style={{ color: "var(--muted)", fontSize: 13 }}>Admin accounts cannot place orders.</p> : <div className="product-purchase-actions">
+                  <button className="btn btn-primary btn-lg" onClick={() => navigate("upload", { slug: product.slug, size, pages, cover, paper, qty })}>
+                    Begin uploading →
+                  </button>
+                  <button className="btn btn-ghost btn-sm" onClick={addCurrentSelectionToCart} disabled={adding || !canPurchase} style={{ display: "inline-flex", alignItems: "center", justifyContent: "center", gap: 8, opacity: adding ? 0.78 : 1 }}>
+                    {adding && <span className="spinner" aria-hidden="true"></span>}
+                    {adding ? "Adding..." : added ? "Added to cart" : "Add to cart for later"}
+                  </button>
+                </div>}
+              </div>
               <Configurator
                 product={product}
                 size={size} setSize={setSize}
@@ -2062,22 +2130,6 @@ function ProductPage({ navigate, params, onAddToCart }) {
                 qty={qty} setQty={setQty}
               />
 
-              <div className="responsive-row" style={{ marginTop: 32, padding: 24, background: "var(--bg-2)", borderRadius: "var(--r-md)", display: "flex", justifyContent: "space-between", alignItems: "center" }}>
-                <div>
-                  <div style={{ fontSize: 12, color: "var(--muted)", letterSpacing: 0.04, textTransform: "uppercase" }}>Total</div>
-                  <div style={{ fontSize: 36, letterSpacing: "-0.025em", lineHeight: 1, marginTop: 6 }}>{formatCurrency(total, product.currency)}<span style={{ fontSize: 14, color: "var(--muted)", marginLeft: 6 }}>{product.currency || "AUD"}</span></div>
-                  <div style={{ fontSize: 12, color: "var(--muted)", marginTop: 6 }}>or 4 × {formatCurrency(Math.round(total/4), product.currency)} with Afterpay</div>
-                </div>
-                <div style={{ display: "flex", flexDirection: "column", gap: 10 }}>
-                  <button className="btn btn-primary btn-lg" onClick={() => navigate("upload", { slug: product.slug, size, pages, cover, paper, qty })}>
-                    Begin uploading →
-                  </button>
-                  <button className="btn btn-ghost btn-sm" onClick={addCurrentSelectionToCart} disabled={adding} style={{ display: "inline-flex", alignItems: "center", justifyContent: "center", gap: 8, opacity: adding ? 0.78 : 1 }}>
-                    {adding && <span className="spinner" aria-hidden="true"></span>}
-                    {adding ? "Adding..." : added ? "Added to cart" : "Add to cart for later"}
-                  </button>
-                </div>
-              </div>
               {added && (
                 <div className="fade-in responsive-row" style={{ marginTop: 12, padding: "12px 14px", border: "1px solid var(--line-2)", borderRadius: "var(--r-md)", background: "var(--paper)", display: "flex", gap: 10, alignItems: "start", fontSize: 13, color: "var(--ink-3)" }}>
                   <span style={{ width: 20, height: 20, borderRadius: "50%", background: "var(--ok)", color: "white", display: "inline-flex", alignItems: "center", justifyContent: "center", flexShrink: 0, fontSize: 12 }}>✓</span>
@@ -2175,17 +2227,19 @@ function Configurator({ product, size, setSize, pages, setPages, cover, setCover
           ))}
         </div>
       </ConfigGroup>
-      <ConfigGroup label="Paper">
+      {product.paper.length > 0 && (
+        <ConfigGroup label="Paper">
         <div className="responsive-row" style={{ display: "flex", gap: 8, flexWrap: "wrap" }}>
           {product.paper.map(p => <ConfigPill key={p} active={paper === p} onClick={() => setPaper(p)}>{p}</ConfigPill>)}
         </div>
       </ConfigGroup>
+      )}
       <ConfigGroup label="Quantity">
         <div style={{ display: "inline-flex", alignItems: "center", border: "1px solid var(--line-2)", borderRadius: "var(--r-pill)" }}>
           <button onClick={() => setQty(Math.max(1, qty-1))} style={{ width: 38, height: 38, fontSize: 16 }}>−</button>
           <span style={{ width: 40, textAlign: "center", fontSize: 14 }}>{qty}</span>
           <button onClick={() => setQty(qty+1)} style={{ width: 38, height: 38, fontSize: 16 }}>+</button>
-          {qty >= 5 && <span style={{ fontSize: 12, color: "var(--accent-deep)", marginLeft: 12, paddingRight: 14 }}>Bulk discount applied · 10% off</span>}
+
         </div>
       </ConfigGroup>
     </div>
@@ -2243,8 +2297,6 @@ function CartPage({ navigate, items, setItems }) {
   const [checkoutLoading, setCheckoutLoading] = useState(false);
   const [checkoutError, setCheckoutError] = useState("");
   const subtotal = items.reduce((s, i) => s + i.price * i.qty, 0);
-  const shipping = subtotal === 0 || subtotal > 400 ? 0 : 25;
-  const total = subtotal + shipping;
   const totalItems = cartItemCount(items);
   const handleShopifyCheckout = async () => {
     if (!items.length || checkoutLoading) return;
@@ -2307,17 +2359,18 @@ function CartPage({ navigate, items, setItems }) {
                 <h3 style={{ fontSize: 18, margin: "0 0 20px", letterSpacing: "-0.015em" }}>Order summary</h3>
                 <div style={{ display: "flex", flexDirection: "column", gap: 10, fontSize: 14, marginBottom: 20 }}>
                   <SummaryRow label={`Subtotal (${totalItems} ${totalItems === 1 ? "item" : "items"})`} value={formatCurrency(subtotal)} />
-                  <SummaryRow label="Shipping" value={shipping === 0 ? "Free" : formatCurrency(shipping)} note={subtotal > 400 ? "On orders over $400" : ""} />
+                  <SummaryRow label="Shipping" value="Determined at checkout" />
                   <SummaryRow label="Estimated GST" value="Included" />
                 </div>
                 <div style={{ paddingTop: 20, borderTop: "1px solid var(--line)", marginBottom: 24 }}>
                   <div className="responsive-row" style={{ display: "flex", justifyContent: "space-between", alignItems: "baseline" }}>
-                    <span style={{ fontSize: 14 }}>Total</span>
+                    <span style={{ fontSize: 14 }}>Items total</span>
                     <div style={{ textAlign: "right" }}>
-                      <div style={{ fontSize: 32, letterSpacing: "-0.025em", lineHeight: 1 }}>{formatCurrency(total)}</div>
-                      <div style={{ fontSize: 11, color: "var(--muted)", marginTop: 4 }}>AUD · or 4 × {formatCurrency(Math.round(total/4))} with Afterpay</div>
+                      <div style={{ fontSize: 32, letterSpacing: "-0.025em", lineHeight: 1 }}>{formatCurrency(subtotal)}</div>
+                      <div style={{ fontSize: 11, color: "var(--muted)", marginTop: 4 }}>AUD · or 4 × {formatCurrency(Math.round(subtotal/4))} with Afterpay, before shipping</div>
                     </div>
                   </div>
+                  <p style={{ fontSize: 12, color: "var(--muted)", margin: "12px 0 0" }}>The shipping fee will be determined at checkout.</p>
                 </div>
                 <div style={{ marginBottom: 20 }}>
                   <div className="responsive-row" style={{ display: "flex", gap: 8 }}>
@@ -2514,7 +2567,7 @@ function CheckoutPage({ navigate, items = [] }) {
                   <span>Total</span>
                   <div style={{ textAlign: "right" }}>
                     <div style={{ fontSize: 28, letterSpacing: "-0.025em" }}>{formatCurrency(total)}</div>
-                    <div style={{ fontSize: 11, color: "var(--muted)" }}>AUD</div>
+                    <div style={{ fontSize: 11, color: "var(--muted)" }}>{product.currency || "AUD"}</div>
                   </div>
                 </div>
               </div>
@@ -2752,8 +2805,8 @@ function ConfirmationPage({ navigate }) {
 }
 
 // ============ ORDER STATUS ============
-function OrderStatusPage({ navigate }) {
-  const [orderId, setOrderId] = useState("");
+function OrderStatusPage({ navigate, params }) {
+  const [orderId, setOrderId] = useState(params?.app_order_id || "");
   const [lookup, setLookup] = useState(null);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState("");
@@ -2765,6 +2818,18 @@ function OrderStatusPage({ navigate }) {
   const productionStatusIndex = ORDER_PRODUCTION_STATUSES.indexOf(productionStatus);
   const activeStatusIndex = productionStatusIndex >= 0 ? productionStatusIndex : paidOrder ? 0 : -1;
   const statusLabel = productionStatus || (paidOrder ? "Order received" : checkout ? "Checkout started" : "Not found");
+
+  useEffect(() => {
+    if (!params?.app_order_id) return;
+    let active = true;
+    setOrderId(params.app_order_id);
+    setLoading(true);
+    fetchOrderStatus(params.app_order_id)
+      .then((data) => { if (active) setLookup(data); })
+      .catch((failure) => { if (active) setError(failure.message); })
+      .finally(() => { if (active) setLoading(false); });
+    return () => { active = false; };
+  }, [params?.app_order_id]);
 
   const search = async (event) => {
     event?.preventDefault();
@@ -2906,7 +2971,7 @@ function StatusMeta({ label, value }) {
 }
 
 // ============ ACCOUNT ============
-function AccountPage({ navigate }) {
+function AccountPage({ navigate, profile }) {
   const [tab, setTab] = useState("orders");
   return (
     <div className="account-page">
@@ -2914,7 +2979,7 @@ function AccountPage({ navigate }) {
         <div className="container">
           <div style={{ marginBottom: 48 }}>
             <span className="eyebrow">Your account</span>
-            <h1 className="headline" style={{ marginTop: 12 }}>Hello, <em className="serif-italic">Priya.</em></h1>
+            <h1 className="headline" style={{ marginTop: 12 }}>Hello, <em className="serif-italic">{profile.full_name || profile.email}.</em></h1>
           </div>
 
           <div className="responsive-columns responsive-split" style={{ display: "grid", gridTemplateColumns: "240px 1fr", gap: 60 }}>
@@ -2922,23 +2987,17 @@ function AccountPage({ navigate }) {
               <div style={{ display: "flex", flexDirection: "column", gap: 4 }}>
                 {[
                   { id: "orders", label: "Orders & tracking" },
-                  { id: "projects", label: "Saved projects" },
-                  { id: "addresses", label: "Addresses" },
                   { id: "details", label: "Account details" },
-                  { id: "rewards", label: "Rewards" },
-                  { id: "wishlist", label: "Wishlist" },
                 ].map(t => (
                   <button key={t.id} onClick={() => setTab(t.id)} style={{ padding: "10px 14px", textAlign: "left", borderRadius: "var(--r-sm)", background: tab === t.id ? "var(--bg-2)" : "transparent", color: tab === t.id ? "var(--ink)" : "var(--ink-3)", fontSize: 14, cursor: "pointer" }}>{t.label}</button>
                 ))}
               </div>
               <hr className="hr" style={{ margin: "20px 0" }} />
-              <button style={{ padding: "10px 14px", color: "var(--muted)", fontSize: 14 }}>Sign out</button>
+              <button onClick={async () => { await supabase.auth.signOut(); navigate("home"); }} style={{ padding: "10px 14px", color: "var(--muted)", fontSize: 14 }}>Sign out</button>
             </aside>
 
             <div>
-              {tab === "orders" && <AccountOrders />}
-              {tab === "projects" && <AccountProjects navigate={navigate} />}
-              {tab !== "orders" && tab !== "projects" && <AccountPlaceholder tab={tab} />}
+              {tab === "orders" ? <AccountOrders navigate={navigate} /> : <div className="card" style={{ padding: 28 }}><h2>Account details</h2><p>{profile.full_name}</p><p>{profile.email}</p></div>}
             </div>
           </div>
         </div>
@@ -2947,70 +3006,39 @@ function AccountPage({ navigate }) {
   );
 }
 
-function AccountOrders() {
+function AccountOrders({ navigate }) {
+  const [orders, setOrders] = useState([]);
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState("");
+  useEffect(() => {
+    let active = true;
+    Promise.all([
+      authenticatedFetch(`${API_BASE_URL}/api/orders`),
+      authenticatedFetch(`${API_BASE_URL}/api/checkouts`),
+    ]).then(async ([ordersResponse, checkoutsResponse]) => {
+        const [orderData, checkoutData] = await Promise.all([ordersResponse.json(), checkoutsResponse.json()]);
+        if (!ordersResponse.ok) throw new Error(orderData.error || "Could not load your orders.");
+        if (!checkoutsResponse.ok) throw new Error(checkoutData.error || "Could not load your checkouts.");
+        const paid = orderData.orders || [];
+        const paidCartIds = new Set(paid.map((order) => order.appCartId));
+        const pending = (checkoutData.checkouts || []).filter((checkout) => !paidCartIds.has(checkout.appCartId));
+        if (active) setOrders([...paid, ...pending].sort((a, b) => Date.parse(b.createdAt) - Date.parse(a.createdAt)));
+      })
+      .catch((failure) => { if (active) setError(failure.message); })
+      .finally(() => { if (active) setLoading(false); });
+    return () => { active = false; };
+  }, []);
   return (
     <div>
-      <h2 style={{ fontSize: 28, letterSpacing: "-0.02em", marginBottom: 24 }}>Orders & tracking</h2>
-
-      {/* Active order with timeline */}
-      <div className="card" style={{ padding: 28, marginBottom: 16, background: "linear-gradient(180deg, var(--paper) 0%, var(--bg-2) 100%)" }}>
-        <div className="responsive-row" style={{ display: "flex", justifyContent: "space-between", alignItems: "start", marginBottom: 24 }}>
-          <div>
-            <span className="tag accent">In production</span>
-            <h3 style={{ fontSize: 22, letterSpacing: "-0.015em", margin: "10px 0 4px" }}>Order SAF-2026-04188</h3>
-            <div style={{ fontSize: 13, color: "var(--ink-3)" }}>3 books · Placed 4 April 2026 · Total $1,366</div>
-          </div>
-          <div style={{ textAlign: "right" }}>
-            <div style={{ fontSize: 12, color: "var(--muted)" }}>Estimated delivery</div>
-            <div style={{ fontSize: 18, letterSpacing: "-0.01em", marginTop: 4 }}>9 May 2026</div>
-          </div>
-        </div>
-
-        {/* Visual progress */}
-        <div style={{ marginBottom: 24, padding: "20px 0", borderTop: "1px solid var(--line)", borderBottom: "1px solid var(--line)" }}>
-          <div className="responsive-timeline" style={{ display: "grid", gridTemplateColumns: "repeat(5, 1fr)", gap: 0, position: "relative" }}>
-            <div style={{ position: "absolute", top: 18, left: "10%", right: "10%", height: 2, background: "var(--line-2)", zIndex: 0 }}></div>
-            <div style={{ position: "absolute", top: 18, left: "10%", width: "30%", height: 2, background: "var(--accent)", zIndex: 1 }}></div>
-            {["Reviewed", "In bindery", "Pressing", "Quality check", "Shipping"].map((s, i) => (
-              <div key={s} style={{ position: "relative", zIndex: 2, display: "flex", flexDirection: "column", alignItems: "center", gap: 8 }}>
-                <span style={{ width: i <= 1 ? 14 : 10, height: i <= 1 ? 14 : 10, borderRadius: "50%", background: i <= 1 ? "var(--accent)" : "var(--paper)", border: i <= 1 ? "none" : "2px solid var(--line-2)", marginTop: i <= 1 ? 12 : 14 }}></span>
-                <span style={{ fontSize: 11, color: i <= 1 ? "var(--ink)" : "var(--muted)", textAlign: "center" }}>{s}</span>
-              </div>
-            ))}
-          </div>
-        </div>
-
-        <div className="responsive-row" style={{ display: "flex", gap: 12 }}>
-          {[STOCK.weddingCouple, STOCK.travelTaj, STOCK.family].map((src, i) => (
-            <div key={i} style={{ width: 76, height: 76, borderRadius: "var(--r-sm)", overflow: "hidden", flexShrink: 0 }}>
-              <SmartImage src={src} className="img-fill" />
-            </div>
-          ))}
-          <div style={{ flex: 1, marginLeft: 12, fontSize: 13, color: "var(--ink-3)", lineHeight: 1.5 }}>
-            <strong style={{ color: "var(--ink)" }}>Update from India:</strong> Anika & Ravi's Heritage Folio is in the bindery this week — your linen has arrived from Pondicherry and Anuj has begun stitching the spine.
-          </div>
-        </div>
-
-        <div className="responsive-row" style={{ display: "flex", gap: 8, marginTop: 24 }}>
-          <button className="btn btn-ghost btn-sm">View full timeline</button>
-          <button className="btn btn-ghost btn-sm">Download invoice</button>
-          <button className="btn btn-ghost btn-sm">Contact support</button>
-        </div>
-      </div>
-
-      {/* Past orders */}
-      {[
-        { id: "SAF-2025-02831", date: "12 Nov 2025", items: "1 book · The Souvenir Album", total: "$419", status: "Delivered" },
-        { id: "SAF-2025-01244", date: "3 May 2025", items: "2 books · Petite × 2", total: "$398", status: "Delivered" },
-      ].map(o => (
-        <div key={o.id} className="card responsive-item" style={{ padding: 20, marginBottom: 12, display: "grid", gridTemplateColumns: "auto 1fr auto auto", gap: 20, alignItems: "center" }}>
-          <span className="tag" style={{ background: "var(--bg-3)" }}>{o.status}</span>
-          <div>
-            <div style={{ fontSize: 14 }}>{o.id}</div>
-            <div style={{ fontSize: 12, color: "var(--muted)" }}>{o.items} · {o.date}</div>
-          </div>
-          <div style={{ fontSize: 14 }}>{o.total}</div>
-          <button className="btn btn-ghost btn-sm">Reorder</button>
+      <h2 style={{ fontSize: 28, marginBottom: 24 }}>Orders & tracking</h2>
+      {loading && <p>Loading your orders…</p>}
+      {error && <p role="alert" style={{ color: "var(--rust)" }}>{error}</p>}
+      {!loading && !error && !orders.length && <div className="card" style={{ padding: 28 }}>No orders yet. <button className="btn btn-ghost btn-sm" onClick={() => navigate("shop")}>Browse books</button></div>}
+      {orders.map((order) => (
+        <div key={order.shopifyOrderId || order.appCartId} className="card responsive-item" style={{ padding: 20, marginBottom: 12, display: "flex", flexWrap: "wrap", justifyContent: "space-between", gap: 16, alignItems: "center" }}>
+          <div><strong>{order.appOrderId || order.orderName}</strong><div style={{ fontSize: 12, color: "var(--muted)", marginTop: 5 }}>{order.createdAt ? new Date(order.createdAt).toLocaleDateString() : ""} · {order.status || "Order received"}</div></div>
+          <div>{order.totalPrice != null ? `${order.currency || "AUD"} ${order.totalPrice}` : ""}</div>
+          <button className="btn btn-ghost btn-sm" onClick={() => navigate("status", { app_order_id: order.appOrderId })}>Track order</button>
         </div>
       ))}
     </div>
@@ -3499,8 +3527,18 @@ function App() {
   const [params, setParams] = React.useState({});
   const [tweaks, setTweak] = useTweaks(TWEAK_DEFAULTS);
   const productData = useShopifyProducts();
+  const auth = useAppAuth();
   const [cartItems, setCartItems] = React.useState([]);
   const [pendingUploadPhotosBySlug, setPendingUploadPhotosBySlug] = React.useState({});
+  const cartOwnerRef = React.useRef(undefined);
+  React.useEffect(() => {
+    const owner = auth.session?.user?.id || null;
+    if (cartOwnerRef.current !== undefined && cartOwnerRef.current !== owner) {
+      setCartItems([]);
+      setPendingUploadPhotosBySlug({});
+    }
+    cartOwnerRef.current = owner;
+  }, [auth.session?.user?.id]);
 
   const addToCart = React.useCallback((item) => {
     setCartItems((current) => {
@@ -3667,28 +3705,37 @@ function App() {
   const pendingUploadAlbumFolder = Array.isArray(pendingUploadDraft) ? "" : pendingUploadDraft.albumFolder || "";
 
   let content;
-  if (page === "home") content = <HomePage navigate={navigate} tweaks={tweaks} />;
+  const customerPages = ["upload", "studio", "cart", "checkout", "confirmation", "status", "account"];
+  const protectedPage = customerPages.includes(page) || page === "admin";
+  if (protectedPage && auth.loading) content = <div className="container" style={{ padding: 60 }}>Loading your account…</div>;
+  else if (protectedPage && !auth.profile) content = auth.session
+    ? <div className="container" style={{ padding: 60 }} role="alert">{auth.error || "Could not load your account profile."}</div>
+    : <AuthPage navigate={navigate} redirect={page} />;
+  else if (page === "admin" && auth.profile.role !== "admin") content = <div className="container" style={{ padding: 60 }} role="alert">This page is for the Muse Albums team only.</div>;
+  else if (customerPages.includes(page) && auth.profile.role !== "general_user") content = <div className="container" style={{ padding: 60 }} role="alert">Admin accounts cannot place orders. <button className="btn btn-ghost" onClick={() => navigate("admin")}>Go to admin</button></div>;
+  else if (page === "login" || page === "register") content = <AuthPage navigate={navigate} redirect={params?.redirect || "account"} initialMode={page === "register" ? "register" : "login"} />;
+  else if (page === "home") content = <HomePage navigate={navigate} tweaks={tweaks} />;
   else if (page === "shop") content = <ShopPage navigate={navigate} tweaks={tweaks} />;
-  else if (page === "product") content = <ProductPage navigate={navigate} params={params} onAddToCart={addToCart} />;
+  else if (page === "product") content = <ProductPage navigate={navigate} params={params} onAddToCart={addToCart} role={auth.profile?.role} />;
   else if (page === "upload") content = <UploadPage navigate={navigate} params={params} products={productData.products} SmartImage={SmartImage} initialPhotos={pendingUploadPhotos} initialAlbumFolder={pendingUploadAlbumFolder} onContinueWithPhotos={savePendingUploadPhotos} onProfessionalDesign={saveProfessionalDesignToCart} />;
-  else if (page === "studio") content = <StudioPage navigate={navigate} params={params} products={productData.products} SmartImage={SmartImage} Logo={Logo} initialAlbumDesign={activeStudioCartItem?.albumDesign || null} initialPhotoLibrary={pendingUploadPhotos} initialAlbumFolder={pendingUploadAlbumFolder} onSaveAlbumDesign={saveAlbumDesignToCart} />;
+  else if (page === "studio") content = <StudioPage navigate={navigate} params={params} userId={auth.profile.id} products={productData.products} SmartImage={SmartImage} Logo={Logo} initialAlbumDesign={activeStudioCartItem?.albumDesign || null} initialPhotoLibrary={pendingUploadPhotos} initialAlbumFolder={pendingUploadAlbumFolder} onSaveAlbumDesign={saveAlbumDesignToCart} />;
   else if (page === "cart") content = <CartPage navigate={navigate} items={cartItems} setItems={setCartItems} />;
   else if (page === "checkout") content = <CheckoutPage navigate={navigate} items={cartItems} />;
   else if (page === "confirmation") content = <ConfirmationPage navigate={navigate} />;
-  else if (page === "status") content = <OrderStatusPage navigate={navigate} />;
-  else if (page === "account") content = <AccountPage navigate={navigate} />;
+  else if (page === "status") content = <OrderStatusPage navigate={navigate} params={params} />;
+  else if (page === "account") content = <AccountPage navigate={navigate} profile={auth.profile} />;
   else if (page === "about") content = <AboutPage navigate={navigate} />;
   else if (page === "faq") content = <FaqPage />;
   else if (page === "blog") content = <BlogPage navigate={navigate} />;
   else if (page === "article") content = <ArticlePage navigate={navigate} />;
   else if (page === "contact") content = <ContactPage />;
-  else if (page === "admin") content = <AdminPage />;
+  else if (page === "admin") content = <AdminPage onSignOut={async () => { await supabase.auth.signOut(); navigate("home"); }} />;
   else content = <HomePage navigate={navigate} tweaks={tweaks} />;
 
   return (
     <ProductDataContext.Provider value={productData}>
       <div data-screen-label={pageLabel(page)} data-page={page}>
-        {showShell && <TopNav active={page} navigate={navigate} cartCount={cartItemCount(cartItems)} />}
+        {showShell && <TopNav active={page} navigate={navigate} cartCount={cartItemCount(cartItems)} role={auth.profile?.role} signedIn={Boolean(auth.session)} />}
         {content}
         {showShell && <Footer navigate={navigate} />}
 
@@ -3709,7 +3756,7 @@ function App() {
             </TweakSection>
             <TweakSection title="Quick links">
               <div style={{display:"grid", gridTemplateColumns:"1fr 1fr", gap:6}}>
-                {[["Home","home"],["Shop","shop"],["Product","product"],["Upload","upload"],["Studio","studio"],["Cart","cart"],["Checkout","checkout"],["Confirmation","confirmation"],["Status","status"],["Admin","admin"],["Account","account"],["About","about"],["FAQ","faq"],["Blog","blog"],["Article","article"],["Contact","contact"]].map(([l,p]) => (
+                {[["Home","home"],["Shop","shop"],["Product","product"],["Upload","upload"],["Studio","studio"],["Cart","cart"],["Checkout","checkout"],["Confirmation","confirmation"],["Status","status"],["Admin","admin"],["Account","account"],["About","about"],["FAQ","faq"],["Blog","blog"],["Article","article"],["Contact","contact"]].filter(([,p]) => p !== "admin" || auth.profile?.role === "admin").map(([l,p]) => (
                   <button key={p} onClick={() => navigate(p)} style={{padding:"7px 10px", fontSize:11, border:"1px solid var(--line-2)", borderRadius:6, background:page===p?"var(--ink)":"var(--paper)", color:page===p?"var(--paper)":"var(--ink)"}}>{l}</button>
                 ))}
               </div>
@@ -3721,7 +3768,7 @@ function App() {
 }
 
 function pageLabel(p) {
-  return ({home:"Home",shop:"Shop",product:"Product",upload:"Upload",studio:"Studio",cart:"Cart",checkout:"Checkout",confirmation:"Confirmation",status:"Order Status",admin:"Admin",account:"Account",about:"About",faq:"FAQ",blog:"Blog",article:"Article",contact:"Contact"})[p] || p;
+  return ({home:"Home",shop:"Shop",product:"Product",upload:"Upload",studio:"Studio",cart:"Cart",checkout:"Checkout",confirmation:"Confirmation",status:"Order Status",admin:"Admin",account:"Account",login:"Sign in",register:"Register",about:"About",faq:"FAQ",blog:"Blog",article:"Article",contact:"Contact"})[p] || p;
 }
 
 // Color helpers

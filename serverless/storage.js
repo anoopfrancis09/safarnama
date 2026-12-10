@@ -108,3 +108,15 @@ export async function createSignedReadUrl({ bucket = DEFAULT_BUCKET, path, expir
     signedUrl: absoluteStorageUrl(payload?.signedURL || payload?.signedUrl || payload?.url || payload?.signed_url),
   };
 }
+
+export async function readJsonObject({ bucket = DEFAULT_BUCKET, path }) {
+  requireSupabaseConfig();
+  const response = await fetch(`${storageBaseUrl()}/object/${encodeURIComponent(bucket)}/${encodeStoragePath(path)}`, {
+    headers: { apikey: config.supabase.serviceRoleKey, Authorization: `Bearer ${config.supabase.serviceRoleKey}` },
+    cache: "no-store",
+  });
+  const payload = await response.json();
+  if (response.status === 404 || (!response.ok && (Number(payload?.statusCode) === 404 || payload?.error === "not_found"))) return null;
+  if (!response.ok) throw new Error(payload?.message || "Could not load the design draft.");
+  return payload;
+}

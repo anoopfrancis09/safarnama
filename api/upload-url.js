@@ -2,6 +2,7 @@ import { randomUUID } from "node:crypto";
 import { handleOptions, readJsonBody, requireMethod, sendJson } from "../serverless/http.js";
 import { createSignedUploadUrl, DEFAULT_BUCKET } from "../serverless/storage.js";
 import { store } from "../serverless/supabase.js";
+import { requireUser } from "../serverless/auth.js";
 
 function cleanFileName(fileName = "photo.jpg") {
   const cleaned = String(fileName)
@@ -17,10 +18,12 @@ export default async function handler(req, res) {
   if (!requireMethod(req, res, "POST")) return;
 
   try {
+    const user = await requireUser(req, res, ["general_user"]);
+    if (!user) return;
     const body = await readJsonBody(req);
-    const bucket = body.bucket || DEFAULT_BUCKET;
+    const bucket = DEFAULT_BUCKET;
     const datePrefix = new Date().toISOString().slice(0, 10);
-    const path = body.path || `uploads/${datePrefix}/${randomUUID()}-${cleanFileName(body.fileName)}`;
+    const path = `users/${user.id}/${String(body.path || `uploads/${datePrefix}/${randomUUID()}-${cleanFileName(body.fileName)}`).replace(/^\/+/, "")}`;
     const upload = await createSignedUploadUrl({ bucket, path, upsert: true });
     await store.saveAlbumAssets({
       bucket,

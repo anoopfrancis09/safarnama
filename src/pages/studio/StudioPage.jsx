@@ -1,3 +1,8 @@
+import { createDraftSaver, loadDraft, refreshDraftPhotos } from "./draftPersistence.js";
+import { interiorPageCount, physicalPageCount, trimSizePoints } from "./pdfLayout.js";
+import { jpegMetadata } from "./jpegMetadata.js";
+import { authenticatedFetch } from "../../auth.js";
+import { findMatchingVariant, formatCurrency, getDefaultProductSelection } from "../../productPricing.js";
 import React from "react";
 
 const { useState, useEffect, useRef, createContext, useContext } = React;
@@ -102,13 +107,18 @@ export function UploadPage({ navigate, params, products = [], SmartImage = Defau
               ...item,
               res: width && height ? `${width} × ${height}` : "Unknown resolution",
               quality: isLowResolutionPhoto(width, height) ? "low" : "high",
+              pixelWidth: width,
+              pixelHeight: height,
             }
           : item
       )));
     });
 
     const uploadedPhotos = await uploadStudioPhotosToStorage(imageFiles, photos, albumFolderRef.current);
-    setFiles((current) => current.map((photo) => uploadedPhotos.find((uploaded) => uploaded.id === photo.id) || photo));
+    setFiles((current) => current.map((photo) => {
+      const uploaded = uploadedPhotos.find((item) => item.id === photo.id);
+      return uploaded ? { ...photo, ...uploaded, quality: photo.quality, res: photo.res, pixelWidth: photo.pixelWidth, pixelHeight: photo.pixelHeight } : photo;
+    }));
   };
 
   const continueToStudio = () => {
@@ -214,7 +224,7 @@ export function UploadPage({ navigate, params, products = [], SmartImage = Defau
                         <span style={{ marginLeft: 12, color: "var(--rust)", fontSize: 12 }}>· {failedCount} failed</span>
                       )}
                       {lowQualityCount > 0 && (
-                        <span style={{ marginLeft: 12, color: "var(--rust)", fontSize: 12 }}>· {lowQualityCount} need attention</span>
+                        <span style={{ marginLeft: 12, color: "var(--rust)", fontSize: 12 }}>· {lowQualityCount} too small for autofill or print</span>
                       )}
                     </div>
                     <div className="responsive-row" style={{ display: "flex", gap: 8 }}>
@@ -430,7 +440,7 @@ async function uploadStudioPhotosToStorage(files, pendingPhotos, albumFolder) {
     if (!file) return photo;
 
     try {
-      const signResponse = await fetch(studioApiUrl("/api/upload-url"), {
+      const signResponse = await authenticatedFetch(studioApiUrl("/api/upload-url"), {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
@@ -457,7 +467,7 @@ async function uploadStudioPhotosToStorage(files, pendingPhotos, albumFolder) {
         throw new Error(`Supabase photo upload failed with ${uploadResponse.status}${uploadError ? `: ${uploadError}` : ""}`);
       }
 
-      const previewResponse = await fetch(studioApiUrl(`/api/photo-url?bucket=${encodeURIComponent(signData.bucket)}&path=${encodeURIComponent(signData.path)}`));
+      const previewResponse = await authenticatedFetch(studioApiUrl(`/api/photo-url?bucket=${encodeURIComponent(signData.bucket)}&path=${encodeURIComponent(signData.path)}`));
       const previewData = await previewResponse.json().catch(() => ({}));
       if (!previewResponse.ok) {
         throw new Error(previewData.error || `Photo preview setup failed with ${previewResponse.status}`);
@@ -584,17 +594,28 @@ function normalizeStudioSpread(spread) {
   };
 }
 
-function defaultStudioSpreads() {
+function defaultStudioSpreads(pageCount) {
+  const interiorSpreads = Math.max(1, Number.parseInt(String(pageCount || 20), 10) / 2 || 10);
   return [
     { type: "cover", title: "COVER", layout: "cover", photos: [] },
     { type: "title", title: "Title", layout: "title", photos: [] },
-    { type: "spread", title: "Spread 1", layout: "1+1", photos: [] },
-    { type: "spread", title: "Spread 2", layout: "full-bleed", photos: [] },
-    { type: "spread", title: "Spread 3", layout: "3+1", photos: [] },
-    { type: "spread", title: "Spread 4", layout: "1+text", photos: [] },
-    { type: "spread", title: "Spread 5", layout: "2+2", photos: [] },
+    ...Array.from({ length: Math.max(0, interiorSpreads - 1) }, (_, index) => ({
+      type: "spread", title: `Spread ${index + 1}`, layout: "1+1", photos: [],
+    })),
     { type: "back-cover", title: "BACK COVER", layout: "back-cover", photos: [] },
   ].map(normalizeStudioSpread);
+}
+
+function fitStudioSpreadsToPageCount(spreads, pageCount) {
+  const required = interiorPageCount(pageCount) / 2;
+  const interior = spreads.filter((spread) => !isCoverLayout(spread.layout)).length;
+  if (interior >= required) return spreads;
+  const backIndex = spreads.findIndex((spread) => spread.layout === "back-cover");
+  const insertAt = backIndex < 0 ? spreads.length : backIndex;
+  const missingSpreads = Array.from({ length: required - interior }, (_, index) => normalizeStudioSpread({
+    type: "spread", title: `Spread ${interior + index}`, layout: "1+1", photos: [],
+  }));
+  return [...spreads.slice(0, insertAt), ...missingSpreads, ...spreads.slice(insertAt)];
 }
 
 function cloneStudioSpreads(spreads) {
@@ -697,7 +718,12 @@ async function loadOriginalPdfJpeg(src) {
   const [response, size] = await Promise.all([fetch(src, { mode: "cors" }), getImageSize(src)]);
   const blob = await response.blob();
   if (!blob.type.includes("jpeg") && !blob.type.includes("jpg")) return null;
-  return { ...size, bytes: new Uint8Array(await blob.arrayBuffer()) };
+  const bytes = new Uint8Array(await blob.arrayBuffer());
+  const encoded = jpegMetadata(bytes);
+  // Browsers honor camera rotation when showing previews. Raw PDF JPEG streams do not.
+  // Canvas bakes that orientation into the pixels before embedding the photo.
+  if (!encoded || encoded.orientation !== 1 || encoded.width !== size.width || encoded.height !== size.height) return null;
+  return { width: encoded.width, height: encoded.height, bytes };
 }
 
 async function loadPdfImage(src, options = {}) {
@@ -762,6 +788,12 @@ function drawPdfTextBlock(item, pageWidth, pageHeight) {
 }
 
 export async function createStudioPdfBlob(spreads, options = {}) {
+  const trim = trimSizePoints(options.size);
+  const expectedPages = interiorPageCount(options.pages);
+  const actualPages = physicalPageCount(spreads) - 2;
+  if (actualPages !== expectedPages || !spreads.some((spread) => spread.layout === "cover") || !spreads.some((spread) => spread.layout === "back-cover")) {
+    throw new Error(`This book needs ${expectedPages} interior pages. The design currently has ${actualPages}.`);
+  }
   const uniqueSources = [...new Set(spreads.flatMap((spread) => (spread.items || []).map((item) => item.src).filter(Boolean)))];
   const imageOptions = options.image || {};
   const loadedImages = new Map();
@@ -796,20 +828,23 @@ export async function createStudioPdfBlob(spreads, options = {}) {
     imageObjectIds.set(src, objectId);
   });
 
-  const pageIds = spreads.map((spread) => {
-    const pageWidth = isCoverLayout(spread.layout) ? 360 : 720;
-    const pageHeight = 360;
+  const physicalPages = spreads.flatMap((spread) => isCoverLayout(spread.layout)
+    ? [{ spread, side: 0 }]
+    : [{ spread, side: 0 }, { spread, side: 1 }]);
+  const pageIds = physicalPages.map(({ spread, side }) => {
+    const pageWidth = trim.width;
+    const pageHeight = trim.height;
+    const spreadWidth = isCoverLayout(spread.layout) ? pageWidth : pageWidth * 2;
+    const offsetX = side * pageWidth;
     const [bgR, bgG, bgB] = pdfColor(spread.backgroundColor || DEFAULT_SPREAD_BACKGROUND, [0.984, 0.973, 0.949]);
     let content = `${bgR.toFixed(3)} ${bgG.toFixed(3)} ${bgB.toFixed(3)} rg 0 0 ${pageWidth} ${pageHeight} re f\n`;
-    if (!isCoverLayout(spread.layout)) content += "0.85 0.82 0.75 RG 0.5 w 360 0 m 360 360 l S\n";
 
     (spread.items || []).forEach((item) => {
-      const rect = studioPdfRect(item, pageWidth, pageHeight);
+      const rect = studioPdfRect(item, spreadWidth, pageHeight);
+      if (rect.x >= offsetX + pageWidth || rect.x + rect.w <= offsetX) return;
       const image = loadedImages.get(item.src);
       if (!image || !imageObjectIds.has(item.src)) {
-        content += `0.89 0.86 0.78 rg ${rect.x} ${rect.y} ${rect.w} ${rect.h} re f\n`;
-        content += drawPdfText(rect.x + 12, rect.y + rect.h / 2, 10, "Image");
-        return;
+        throw new Error(item.src ? `Could not load ${item.fileName || "a photo"} for the PDF.` : `An image frame on ${spread.title || "a page"} is empty.`);
       }
       const imageRatio = image.width / image.height;
       const slotRatio = rect.w / rect.h;
@@ -826,16 +861,21 @@ export async function createStudioPdfBlob(spreads, options = {}) {
         drawH = rect.w / imageRatio;
         drawY = rect.y - ((drawH - rect.h) * (1 - ((item.focalY ?? 50) / 100)));
       }
-      content += `q ${rect.x} ${rect.y} ${rect.w} ${rect.h} re W n ${drawW} 0 0 ${drawH} ${drawX} ${drawY} cm /${image.name} Do Q\n`;
+      const effectivePpi = Math.min(image.width / (drawW / 72), image.height / (drawH / 72));
+      if (effectivePpi < 150) {
+        throw new Error(`${item.fileName || "A photo"} is only ${Math.round(effectivePpi)} DPI at its placed size. Use a higher-resolution photo or a smaller frame (150 DPI minimum).`);
+      }
+      // Clip first to the trim edge, then to the frame. No image extends into a bleed area.
+      content += `q 0 0 ${pageWidth} ${pageHeight} re W n ${rect.x - offsetX} ${rect.y} ${rect.w} ${rect.h} re W n ${drawW} 0 0 ${drawH} ${drawX - offsetX} ${drawY} cm /${image.name} Do Q\n`;
     });
     (spread.textItems || []).forEach((item) => {
-      content += drawPdfTextBlock(item, pageWidth, pageHeight);
+      content += `q 0 0 ${pageWidth} ${pageHeight} re W n 1 0 0 1 ${-offsetX} 0 cm ${drawPdfTextBlock(item, spreadWidth, pageHeight)}Q\n`;
     });
 
     const contentId = addObject(streamObject(content));
     const pageId = reserve();
     const xObjects = [...loadedImages.entries()].map(([src, image]) => `/${image.name} ${imageObjectIds.get(src)} 0 R`).join(" ");
-    setObject(pageId, `<< /Type /Page /Parent ${pagesId} 0 R /MediaBox [0 0 ${pageWidth} ${pageHeight}] /Resources << /Font << /F1 ${fontId} 0 R >> /XObject << ${xObjects} >> >> /Contents ${contentId} 0 R >>`);
+    setObject(pageId, `<< /Type /Page /Parent ${pagesId} 0 R /MediaBox [0 0 ${pageWidth} ${pageHeight}] /CropBox [0 0 ${pageWidth} ${pageHeight}] /TrimBox [0 0 ${pageWidth} ${pageHeight}] /BleedBox [0 0 ${pageWidth} ${pageHeight}] /Resources << /Font << /F1 ${fontId} 0 R >> /XObject << ${xObjects} >> >> /Contents ${contentId} 0 R >>`);
     return pageId;
   });
 
@@ -862,8 +902,8 @@ export async function createStudioPdfBlob(spreads, options = {}) {
   return new Blob(parts, { type: "application/pdf" });
 }
 
-export async function downloadStudioPdf(spreads, projectName) {
-  const blob = await createStudioPdfBlob(spreads);
+export async function downloadStudioPdf(spreads, projectName, details = {}) {
+  const blob = await createStudioPdfBlob(spreads, { ...details, image: { maxDimension: Number.POSITIVE_INFINITY, quality: 1, preferOriginal: true } });
   const url = URL.createObjectURL(blob);
   const link = document.createElement("a");
   link.href = url;
@@ -874,14 +914,71 @@ export async function downloadStudioPdf(spreads, projectName) {
   URL.revokeObjectURL(url);
 }
 
-export function StudioPage({ navigate, params, products = [], SmartImage = DefaultSmartImage, Logo = DefaultLogo, initialAlbumDesign = null, initialPhotoLibrary = [], initialAlbumFolder = "", onSaveAlbumDesign }) {
-  const product = products.find(p => p.slug === params?.slug) || products[0];
+export function StudioPage(props) {
+  const [draftSession] = useState(() => {
+    const recentKey = `safarnama:studio-latest:${props.userId}:${props.params?.slug || "default"}`;
+    let recentId = "";
+    try {
+      if (!props.initialAlbumFolder && !props.params?.cartItemId) recentId = localStorage.getItem(recentKey) || "";
+    } catch { /* Cloud saving still works if browser storage is blocked. */ }
+    const hash = window.location.hash.slice(1);
+    const [page, query = ""] = hash.split("?");
+    const params = new URLSearchParams(query);
+    const existingId = props.params?.draftId || params.get("draftId") || props.initialAlbumDesign?.draftId || recentId;
+    const id = existingId || crypto.randomUUID();
+    return { id, isNew: !existingId, recentKey };
+  });
+  const draftId = draftSession.id;
+  const [loaded, setLoaded] = useState(draftSession.isNew ? { draft: null } : null);
+  const [loadError, setLoadError] = useState("");
+  const [attempt, setAttempt] = useState(0);
+  useEffect(() => {
+    try { localStorage.setItem(draftSession.recentKey, draftId); } catch { /* Cloud saving still works if browser storage is blocked. */ }
+    const [page, query = ""] = window.location.hash.slice(1).split("?");
+    const params = new URLSearchParams(query);
+    params.set("draftId", draftId);
+    window.history.replaceState(null, "", `${window.location.pathname}${window.location.search}#${page || "studio"}?${params}`);
+  }, [draftId, draftSession.recentKey]);
+  useEffect(() => {
+    if (draftSession.isNew) return;
+    let cancelled = false;
+    setLoadError("");
+    loadDraft(draftId, studioApiUrl)
+      .then((draft) => refreshDraftPhotos(draft, studioApiUrl))
+      .then((draft) => { if (!cancelled) setLoaded({ draft }); })
+      .catch((error) => { if (!cancelled) setLoadError(error.message); });
+    return () => { cancelled = true; };
+  }, [draftId, draftSession.isNew, attempt]);
+  if (!loaded) return (
+    <div className="container" style={{ paddingBlock: 48 }} role="status">
+      <p>{loadError || "Loading your saved design…"}</p>
+      {loadError && <button className="btn btn-primary" onClick={() => setAttempt((value) => value + 1)}>Retry loading design</button>}
+    </div>
+  );
+  return <StudioEditor {...props} draftId={draftId} initialAlbumDesign={loaded.draft || props.initialAlbumDesign} />;
+}
+
+function StudioEditor({ draftId, navigate, params, products = [], SmartImage = DefaultSmartImage, Logo = DefaultLogo, initialAlbumDesign = null, initialPhotoLibrary = [], initialAlbumFolder = "", onSaveAlbumDesign }) {
+  const product = products.find(p => p.slug === (params?.slug || initialAlbumDesign?.productSlug)) || products[0];
+  const defaults = getDefaultProductSelection(product);
+  const selectedDetails = {
+    size: params?.size || initialAlbumDesign?.details?.size || defaults.size,
+    pages: params?.pages || initialAlbumDesign?.details?.pages || defaults.pages,
+    cover: params?.cover || initialAlbumDesign?.details?.cover || defaults.cover,
+    paper: params?.paper || initialAlbumDesign?.details?.paper || defaults.paper,
+  };
+  const selectedQty = Math.max(1, Number(params?.qty || initialAlbumDesign?.qty || 1) || 1);
+  const selectedVariant = findMatchingVariant(product, selectedDetails);
+  const checkoutPrice = Number.isFinite(selectedVariant?.price)
+    ? formatCurrency(selectedVariant.price * selectedQty, selectedVariant.currency)
+    : "Price unavailable";
+  const canPurchase = Boolean(selectedVariant?.availableForSale) && Number.isFinite(selectedVariant?.price);
   const [activeTool, setActiveTool] = useState("photos");
   const [activeSpread, setActiveSpread] = useState(0);
   const [aspectFilter, setAspectFilter] = useState("4:3");
   const [zoom, setZoom] = useState(100);
   const [projectName, setProjectName] = useState(initialAlbumDesign?.projectName || "Album design");
-  const [savedAt, setSavedAt] = useState("11:42 AM");
+  const [draftSaveStatus, setDraftSaveStatus] = useState({ state: "saving" });
   const [selectedItemIdsBySpread, setSelectedItemIdsBySpread] = useState({});
   const [selectedTextIdsBySpread, setSelectedTextIdsBySpread] = useState({});
   const [exportingPdf, setExportingPdf] = useState(false);
@@ -895,7 +992,10 @@ export function StudioPage({ navigate, params, products = [], SmartImage = Defau
   const [photoBin, setPhotoBin] = useState(() => initialAlbumDesign?.photoLibrary || (initialPhotoLibrary?.length ? initialPhotoLibrary : photoLibraryFromDesign(initialAlbumDesign?.spreads || [])));
 
   // Spreads (left/right pages)
-  const [spreads, setSpreads] = useState(() => initialAlbumDesign?.spreads?.length ? initialAlbumDesign.spreads.map(normalizeStudioSpread) : defaultStudioSpreads());
+  const [spreads, setSpreads] = useState(() => fitStudioSpreadsToPageCount(
+    initialAlbumDesign?.spreads?.length ? initialAlbumDesign.spreads.map(normalizeStudioSpread) : defaultStudioSpreads(selectedDetails.pages),
+    selectedDetails.pages,
+  ));
 
   const getAlbumFolder = () => {
     if (!albumFolderRef.current) {
@@ -914,6 +1014,7 @@ export function StudioPage({ navigate, params, products = [], SmartImage = Defau
   const filledSlots = filledStudioSlots(spreads);
   const totalSlots = requiredStudioSlots(spreads);
   const albumReady = isStudioAlbumReady(spreads);
+  const canAddSpread = spreads.filter((spread) => !isCoverLayout(spread.layout)).length < interiorPageCount(selectedDetails.pages) / 2;
 
   const setSelectedItemForSpread = (spreadIndex, itemId) => {
     setSelectedItemIdsBySpread((current) => ({
@@ -961,7 +1062,6 @@ export function StudioPage({ navigate, params, products = [], SmartImage = Defau
       }
       return current.map((spread, index) => index === spreadIndex ? updater(spread) : spread);
     });
-    setSavedAt(new Date().toLocaleTimeString([], { hour: "numeric", minute: "2-digit" }));
   };
 
   const updateActiveSpread = (updater, options) => {
@@ -1055,7 +1155,6 @@ export function StudioPage({ navigate, params, products = [], SmartImage = Defau
     const previous = historyRef.current.pop();
     if (!previous) return;
     setSpreads(previous);
-    setSavedAt(new Date().toLocaleTimeString([], { hour: "numeric", minute: "2-digit" }));
   };
 
   const deleteSelection = () => {
@@ -1132,6 +1231,10 @@ export function StudioPage({ navigate, params, products = [], SmartImage = Defau
   };
 
   const placePhoto = (photo, targetItemId, point) => {
+    if (photo?.quality === "low") {
+      setSaveError("This photo is too small for print. Choose a higher-resolution original.");
+      return;
+    }
     const spreadIndex = activeSpread;
     const patch = { ...photoPatch(photo), focalX: 50, focalY: 50 };
     updateSpread(spreadIndex, (spread) => {
@@ -1174,6 +1277,7 @@ export function StudioPage({ navigate, params, products = [], SmartImage = Defau
   };
 
   const handleAddSpread = () => {
+    if (spreads.filter((spread) => !isCoverLayout(spread.layout)).length >= interiorPageCount(selectedDetails.pages) / 2) return;
     let insertedIndex = spreads.length;
     setSpreads((current) => {
       historyRef.current = [...historyRef.current.slice(-39), cloneStudioSpreads(current)];
@@ -1192,7 +1296,11 @@ export function StudioPage({ navigate, params, products = [], SmartImage = Defau
   };
 
   const uploadPhotosToStorage = async (files, pendingPhotos) => {
-    const uploadedPhotos = await uploadStudioPhotosToStorage(files, pendingPhotos, getAlbumFolder());
+    const assessedPhotos = await Promise.all(pendingPhotos.map(async (photo) => {
+      const { width, height } = await imageResolutionFromUrl(photo.src);
+      return { ...photo, pixelWidth: width, pixelHeight: height, quality: isLowResolutionPhoto(width, height) ? "low" : "high" };
+    }));
+    const uploadedPhotos = await uploadStudioPhotosToStorage(files, assessedPhotos, getAlbumFolder());
 
     setPhotoBin((current) => current.map((photo) => uploadedPhotos.find((uploaded) => uploaded.id === photo.id) || photo));
     setSpreads((current) => current.map((spread) => ({
@@ -1223,7 +1331,7 @@ export function StudioPage({ navigate, params, products = [], SmartImage = Defau
   };
 
   const randomFillAllSpreads = () => {
-    const availablePhotos = photoBin.filter((photo) => photo.src && !photo.uploading && !photo.uploadError);
+    const availablePhotos = photoBin.filter((photo) => photo.src && !photo.uploading && !photo.uploadError && photo.quality !== "low");
     if (!availablePhotos.length) return;
 
     setSpreads((current) => {
@@ -1249,11 +1357,10 @@ export function StudioPage({ navigate, params, products = [], SmartImage = Defau
     setSelectedTextIdsBySpread({});
     setActiveSpread(0);
     setActiveTool("photos");
-    setSavedAt(new Date().toLocaleTimeString([], { hour: "numeric", minute: "2-digit" }));
   };
 
   const fillEmptyPages = () => {
-    const availablePhotos = photoBin.filter((photo) => photo.src && !photo.uploading && !photo.uploadError);
+    const availablePhotos = photoBin.filter((photo) => photo.src && !photo.uploading && !photo.uploadError && photo.quality !== "low");
     if (!availablePhotos.length || filledSlots === totalSlots) return;
 
     setSpreads((current) => {
@@ -1270,24 +1377,22 @@ export function StudioPage({ navigate, params, products = [], SmartImage = Defau
       }));
     });
     setSaveError("");
-    setSavedAt(new Date().toLocaleTimeString([], { hour: "numeric", minute: "2-digit" }));
   };
 
   const restartDesignFromScratch = () => {
     setSpreads((current) => {
       historyRef.current = [...historyRef.current.slice(-39), cloneStudioSpreads(current)];
-      return defaultStudioSpreads();
+      return defaultStudioSpreads(selectedDetails.pages);
     });
     setSelectedItemIdsBySpread({});
     setSelectedTextIdsBySpread({});
     setActiveSpread(0);
     setActiveTool("photos");
     setSaveError("");
-    setSavedAt(new Date().toLocaleTimeString([], { hour: "numeric", minute: "2-digit" }));
   };
 
   const autofillRemaining = () => {
-    const availablePhotos = photoBin.filter((photo) => photo.src && !photo.uploading && !photo.uploadError);
+    const availablePhotos = photoBin.filter((photo) => photo.src && !photo.uploading && !photo.uploadError && photo.quality !== "low");
     if (!availablePhotos.length) return;
     let cursor = 0;
     updateActiveSpread((spread) => ({
@@ -1305,7 +1410,10 @@ export function StudioPage({ navigate, params, products = [], SmartImage = Defau
     if (!albumReady || exportingPdf) return;
     setExportingPdf(true);
     try {
-      await downloadStudioPdf(spreads, projectName);
+      setSaveError("");
+      await downloadStudioPdf(spreads, projectName, selectedDetails);
+    } catch (error) {
+      setSaveError(error.message || "Could not export the PDF.");
     } finally {
       setExportingPdf(false);
     }
@@ -1313,6 +1421,7 @@ export function StudioPage({ navigate, params, products = [], SmartImage = Defau
 
   const uploadDesignPdf = async () => {
     const pdfBlob = await createStudioPdfBlob(spreads, {
+      ...selectedDetails,
       image: {
         maxDimension: Number.POSITIVE_INFINITY,
         quality: 1,
@@ -1322,7 +1431,7 @@ export function StudioPage({ navigate, params, products = [], SmartImage = Defau
     const savedStamp = new Date().toISOString().replace(/[:.]/g, "-");
     const fileName = `${cleanStorageName(projectName || "album-design", "album-design")}-${savedStamp}-design.pdf`;
     const targetAlbumFolder = getAlbumFolder();
-    const signResponse = await fetch(studioApiUrl("/api/upload-url"), {
+    const signResponse = await authenticatedFetch(studioApiUrl("/api/upload-url"), {
       method: "POST",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({
@@ -1346,7 +1455,7 @@ export function StudioPage({ navigate, params, products = [], SmartImage = Defau
       throw new Error(`Design PDF upload failed with ${uploadResponse.status}${uploadError ? `: ${uploadError}` : ""}`);
     }
 
-    const previewResponse = await fetch(studioApiUrl(`/api/photo-url?bucket=${encodeURIComponent(signData.bucket)}&path=${encodeURIComponent(signData.path)}`));
+    const previewResponse = await authenticatedFetch(studioApiUrl(`/api/photo-url?bucket=${encodeURIComponent(signData.bucket)}&path=${encodeURIComponent(signData.path)}`));
     const previewData = await previewResponse.json().catch(() => ({}));
     if (!previewResponse.ok) {
       throw new Error(previewData.error || `Design PDF preview setup failed with ${previewResponse.status}`);
@@ -1366,30 +1475,52 @@ export function StudioPage({ navigate, params, products = [], SmartImage = Defau
 
   const buildAlbumDesign = (designPdf = null) => ({
     version: 1,
+    draftId,
     cartItemId: params?.cartItemId || null,
     productSlug: product?.slug,
     projectName,
     albumFolder: getAlbumFolder(),
-    details: {
-      size: params?.size || product?.sizes?.[0] || "",
-      pages: params?.pages || product?.pages?.[1] || product?.pages?.[0] || "",
-      cover: params?.cover || product?.cover?.[0] || "",
-      paper: params?.paper || product?.paper?.[0] || "",
-    },
-    qty: Number(params?.qty || 1),
+    details: { ...selectedDetails },
+    qty: selectedQty,
     designPdf,
     isComplete: albumReady,
     filledSlots,
     totalSlots,
     spreadCount: spreads.length,
-    pageCount: spreads.reduce((count, spread) => count + (isCoverLayout(spread.layout) ? 1 : 2), 0),
+    pageCount: physicalPageCount(spreads) - 2,
     photoLibrary: photoBin.map(({ file, localSrc, ...photo }) => ({ ...photo })),
     spreads: cloneStudioSpreads(spreads),
     savedAt: new Date().toISOString(),
   });
 
+  const draftSaverRef = useRef(null);
+  const draftSaveMounted = useRef(false);
+  useEffect(() => {
+    draftSaveMounted.current = true;
+    if (!draftSaverRef.current) {
+      draftSaverRef.current = createDraftSaver(draftId, studioApiUrl, (status) => {
+        if (draftSaveMounted.current) setDraftSaveStatus(status);
+      });
+    }
+    const saver = draftSaverRef.current;
+    const retry = () => { void saver.retry(); };
+    window.addEventListener("online", retry);
+    const timer = window.setInterval(retry, 15000);
+    return () => {
+      draftSaveMounted.current = false;
+      window.removeEventListener("online", retry);
+      window.clearInterval(timer);
+    };
+  }, [draftId]);
+
+  useEffect(() => {
+    const draft = buildAlbumDesign();
+    draft.modifiedAt = new Date().toISOString();
+    draftSaverRef.current.save(draft);
+  }, [projectName, spreads, photoBin, selectedDetails.size, selectedDetails.pages, selectedDetails.cover, selectedDetails.paper, selectedQty, draftId]);
+
   const handleSaveAndCheckout = async () => {
-    if (!albumReady || savingDesign) return;
+    if (!albumReady || savingDesign || !canPurchase) return;
     setSavingDesign(true);
     setSaveError("");
     try {
@@ -1444,32 +1575,32 @@ export function StudioPage({ navigate, params, products = [], SmartImage = Defau
     <StudioComponentContext.Provider value={{ SmartImage, Logo }}>
       <div className="studio-app" style={{ background: "var(--ink)", color: "var(--paper)", height: "calc(100vh - 50px)", minHeight: 640, display: "flex", flexDirection: "column", overflow: "hidden" }}>
       {/* Top toolbar */}
-      <StudioTopbar projectName={projectName} setProjectName={setProjectName} savedAt={savedAt} navigate={navigate} product={product} albumReady={albumReady} filledSlots={filledSlots} totalSlots={totalSlots} onPreview={() => setPreviewOpen(true)} onDownloadPdf={handleDownloadPdf} onSaveAndCheckout={handleSaveAndCheckout} onFillPages={fillEmptyPages} onRandomFill={randomFillAllSpreads} onRestartDesign={restartDesignFromScratch} hasPhotos={photoBin.some((photo) => photo.src && !photo.uploading && !photo.uploadError)} exportingPdf={exportingPdf} savingDesign={savingDesign} saveError={saveError} />
+      <StudioTopbar projectName={projectName} setProjectName={setProjectName} draftSaveStatus={draftSaveStatus} onRetrySave={() => draftSaverRef.current?.retry()} navigate={navigate} checkoutPrice={checkoutPrice} canPurchase={canPurchase} albumReady={albumReady} filledSlots={filledSlots} totalSlots={totalSlots} onPreview={() => setPreviewOpen(true)} onDownloadPdf={handleDownloadPdf} onSaveAndCheckout={handleSaveAndCheckout} onFillPages={fillEmptyPages} onRandomFill={randomFillAllSpreads} onRestartDesign={restartDesignFromScratch} hasPhotos={photoBin.some((photo) => photo.src && !photo.uploading && !photo.uploadError && photo.quality !== "low")} exportingPdf={exportingPdf} savingDesign={savingDesign} saveError={saveError} />
 
       <div className="studio-workspace" style={{ flex: 1, display: "grid", gridTemplateColumns: "72px 280px 1fr 320px", overflow: "hidden", minHeight: 0 }}>
         {/* Tool rail */}
         <StudioRail active={activeTool} setActive={setActiveTool} />
 
         {/* Left panel */}
-        <StudioLeftPanel tool={activeTool} photoBin={photoBin} spreads={spreads} activeSpread={activeSpread} setActiveSpread={setActiveSpread} onPickPhoto={(photo) => placePhoto(photo)} onAddSpread={handleAddSpread} onUploadClick={() => uploadInputRef.current?.click()} selectedText={selectedText} onAddText={addTextItem} onUpdateText={(patch) => selectedText && updateTextItem(selectedText.id, patch)} onRemoveText={() => selectedText && removeTextItem(selectedText.id)} backgroundColor={activeBackgroundColor} onUpdateBackground={updateActiveBackground} />
+        <StudioLeftPanel tool={activeTool} photoBin={photoBin} spreads={spreads} activeSpread={activeSpread} setActiveSpread={setActiveSpread} onPickPhoto={(photo) => placePhoto(photo)} onAddSpread={handleAddSpread} canAddSpread={canAddSpread} onUploadClick={() => uploadInputRef.current?.click()} selectedText={selectedText} onAddText={addTextItem} onUpdateText={(patch) => selectedText && updateTextItem(selectedText.id, patch)} onRemoveText={() => selectedText && removeTextItem(selectedText.id)} backgroundColor={activeBackgroundColor} onUpdateBackground={updateActiveBackground} />
 
         {/* Canvas */}
         <StudioCanvas spread={activeSpreadData} zoom={zoom} setZoom={setZoom} activeIndex={activeSpread} totalSpreads={spreads.length} setActiveSpread={setActiveSpread} selectedItemId={selectedItemId} setSelectedItemId={(itemId) => { setSelectedItemForSpread(activeSpread, itemId); setSelectedTextForSpread(activeSpread, null); }} selectedTextId={selectedTextId} setSelectedTextId={selectTextItem} onPlacePhoto={placePhoto} onUpdateItem={updateItem} onRemoveImageSection={removeImageSection} onUpdateTextItem={updateTextItem} onDeleteTextItem={removeTextItem} onBeginTransform={saveHistorySnapshot} />
 
         {/* Right panel */}
-        <StudioRightPanel layout={activeLayout} setLayout={applyLayout} aspectFilter={aspectFilter} setAspectFilter={setAspectFilter} selectedItem={selectedItem} onUpdateItem={updateItem} onAddImageSection={addImageSection} onRemoveImageSection={() => selectedItem && removeImageSection(selectedItem.id)} onRemoveImage={() => selectedItem && updateItem(selectedItem.id, clearPhotoPatch())} onAutofill={autofillRemaining} albumReady={albumReady} filledSlots={filledSlots} totalSlots={totalSlots} hasPhotos={photoBin.some((photo) => photo.src && !photo.uploading && !photo.uploadError)} />
+        <StudioRightPanel layout={activeLayout} setLayout={applyLayout} aspectFilter={aspectFilter} setAspectFilter={setAspectFilter} selectedItem={selectedItem} onUpdateItem={updateItem} onAddImageSection={addImageSection} onRemoveImageSection={() => selectedItem && removeImageSection(selectedItem.id)} onRemoveImage={() => selectedItem && updateItem(selectedItem.id, clearPhotoPatch())} onAutofill={autofillRemaining} albumReady={albumReady} filledSlots={filledSlots} totalSlots={totalSlots} hasPhotos={photoBin.some((photo) => photo.src && !photo.uploading && !photo.uploadError && photo.quality !== "low")} />
       </div>
       <input ref={uploadInputRef} type="file" accept="image/*,.heic,.heif,.tif,.tiff" multiple onChange={handleUploadLibrary} style={{ display: "none" }} />
 
       {/* Bottom: page filmstrip */}
-      <StudioFilmstrip spreads={spreads} active={activeSpread} setActive={setActiveSpread} onAddSpread={handleAddSpread} />
+      <StudioFilmstrip spreads={spreads} active={activeSpread} setActive={setActiveSpread} onAddSpread={handleAddSpread} canAddSpread={canAddSpread} />
       {previewOpen && <AlbumPreviewOverlay spreads={spreads} projectName={projectName} onClose={() => setPreviewOpen(false)} />}
       </div>
     </StudioComponentContext.Provider>
   );
 }
 
-function StudioTopbar({ projectName, setProjectName, savedAt, navigate, product, albumReady, filledSlots, totalSlots, onPreview, onDownloadPdf, onSaveAndCheckout, onFillPages, onRandomFill, onRestartDesign, hasPhotos, exportingPdf, savingDesign, saveError }) {
+function StudioTopbar({ projectName, setProjectName, draftSaveStatus, onRetrySave, navigate, checkoutPrice, canPurchase, albumReady, filledSlots, totalSlots, onPreview, onDownloadPdf, onSaveAndCheckout, onFillPages, onRandomFill, onRestartDesign, hasPhotos, exportingPdf, savingDesign, saveError }) {
   const { Logo } = useStudioComponents();
   return (
     <div className="studio-topbar" style={{ borderBottom: "1px solid rgba(255,255,255,0.08)", padding: "14px 20px", display: "flex", justifyContent: "space-between", alignItems: "center", background: "var(--ink)" }}>
@@ -1479,13 +1610,15 @@ function StudioTopbar({ projectName, setProjectName, savedAt, navigate, product,
         </button>
         <span style={{ width: 1, height: 18, background: "rgba(255,255,255,0.15)" }}></span>
         <input value={projectName} onChange={e => setProjectName(e.target.value)} style={{ background: "transparent", color: "var(--paper)", border: 0, fontFamily: "inherit", fontSize: 14, width: 280, outline: "none", padding: "6px 10px", borderRadius: 6 }} />
-        <span style={{ fontSize: 11, color: "rgba(244,239,230,0.45)" }}>Page 4 of 60</span>
+
       </div>
       <div style={{ display: "flex", alignItems: "center", gap: 16 }}>
         <div style={{ display: "flex", alignItems: "center", gap: 18, fontSize: 12, color: "rgba(244,239,230,0.55)" }}>
-          <span style={{ display: "inline-flex", alignItems: "center", gap: 6 }}>
-            <span className="dot-pulse" style={{ background: "var(--ok)", width: 6, height: 6 }}></span>
-            Saved · {savedAt}
+          <span role="status" aria-live="polite" title={draftSaveStatus.error || draftSaveStatus.localError || "Design and name save automatically"} style={{ display: "inline-flex", alignItems: "center", gap: 6 }}>
+            {draftSaveStatus.state === "saving" ? "Saving…" : draftSaveStatus.state === "saved"
+              ? `Saved · ${new Date(draftSaveStatus.savedAt).toLocaleTimeString([], { hour: "numeric", minute: "2-digit", second: "2-digit" })}`
+              : draftSaveStatus.localError ? "Not saved" : "Saved on device · Cloud save failed"}
+            {draftSaveStatus.state === "error" && <button onClick={onRetrySave} style={{ textDecoration: "underline", color: "var(--accent-2)" }}>Retry</button>}
           </span>
         </div>
         <span style={{ width: 1, height: 18, background: "rgba(255,255,255,0.15)" }}></span>
@@ -1533,11 +1666,11 @@ function StudioTopbar({ projectName, setProjectName, savedAt, navigate, product,
         <button
           className="btn btn-accent btn-sm"
           onClick={onSaveAndCheckout}
-          disabled={!albumReady || savingDesign}
-          title={albumReady ? "Save album design to cart" : "Fill every image frame before saving"}
-          style={{ opacity: albumReady && !savingDesign ? 1 : 0.45, cursor: albumReady && !savingDesign ? "pointer" : "default" }}
+          disabled={!albumReady || savingDesign || !canPurchase}
+          title={!canPurchase ? "Choose an available product configuration before checkout" : albumReady ? "Save album design to cart" : "Fill every image frame before saving"}
+          style={{ opacity: albumReady && !savingDesign && canPurchase ? 1 : 0.45, cursor: albumReady && !savingDesign && canPurchase ? "pointer" : "default" }}
         >
-          {savingDesign ? "Saving design PDF..." : `Save & Checkout · $${product.price}`}
+          {savingDesign ? "Saving design PDF..." : `Save & Checkout · ${checkoutPrice}`}
         </button>
       </div>
     </div>
@@ -1769,7 +1902,7 @@ function StudioRail({ active, setActive }) {
   );
 }
 
-function StudioLeftPanel({ tool, photoBin, spreads, activeSpread, setActiveSpread, onPickPhoto, onAddSpread, onUploadClick, selectedText, onAddText, onUpdateText, onRemoveText, backgroundColor, onUpdateBackground }) {
+function StudioLeftPanel({ tool, photoBin, spreads, activeSpread, setActiveSpread, onPickPhoto, onAddSpread, canAddSpread, onUploadClick, selectedText, onAddText, onUpdateText, onRemoveText, backgroundColor, onUpdateBackground }) {
   if (tool === "pages") {
     return (
       <div className="studio-library" style={{ background: "var(--ink-2)", borderRight: "1px solid rgba(255,255,255,0.08)", overflowY: "auto", padding: 18 }}>
@@ -1782,7 +1915,7 @@ function StudioLeftPanel({ tool, photoBin, spreads, activeSpread, setActiveSprea
             </button>
           ))}
         </div>
-        <button className="btn btn-sm" onClick={onAddSpread} style={{ marginTop: 16, width: "100%", background: "rgba(255,255,255,0.06)", color: "var(--paper)" }}>+ Add spread</button>
+        {canAddSpread && <button className="btn btn-sm" onClick={onAddSpread} style={{ marginTop: 16, width: "100%", background: "rgba(255,255,255,0.06)", color: "var(--paper)" }}>+ Add spread</button>}
       </div>
     );
   }
@@ -2483,7 +2616,7 @@ function LayoutPreview({ type }) {
   );
 }
 
-function StudioFilmstrip({ spreads, active, setActive, onAddSpread }) {
+function StudioFilmstrip({ spreads, active, setActive, onAddSpread, canAddSpread }) {
   return (
     <div className="studio-filmstrip" style={{ background: "var(--ink-2)", borderTop: "1px solid rgba(255,255,255,0.08)", padding: "12px 20px", display: "flex", alignItems: "center", gap: 6, overflowX: "auto", height: 110 }}>
       {spreads.map((s, i) => (
@@ -2492,7 +2625,7 @@ function StudioFilmstrip({ spreads, active, setActive, onAddSpread }) {
           <div style={{ position: "absolute", bottom: 2, left: 4, fontSize: 9, color: "rgba(0,0,0,0.55)", background: "rgba(255,255,255,0.85)", padding: "1px 4px", borderRadius: 3, letterSpacing: 0.04 }}>{i+1}</div>
         </button>
       ))}
-      <button onClick={onAddSpread} style={{ flexShrink: 0, height: 76, aspectRatio: "1.4/1", borderRadius: 4, border: "1px dashed rgba(255,255,255,0.18)", color: "rgba(244,239,230,0.5)", fontSize: 11, background: "transparent", cursor: "pointer" }}>+ Spread</button>
+      {canAddSpread && <button onClick={onAddSpread} style={{ flexShrink: 0, height: 76, aspectRatio: "1.4/1", borderRadius: 4, border: "1px dashed rgba(255,255,255,0.18)", color: "rgba(244,239,230,0.5)", fontSize: 11, background: "transparent", cursor: "pointer" }}>+ Spread</button>}
     </div>
   );
 }

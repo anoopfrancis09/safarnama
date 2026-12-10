@@ -2,6 +2,7 @@ import { randomUUID } from "node:crypto";
 import { handleOptions, readJsonBody, requireMethod, sendJson } from "../serverless/http.js";
 import { createShopifyCart } from "../serverless/shopify.js";
 import { store } from "../serverless/supabase.js";
+import { requireUser } from "../serverless/auth.js";
 
 function createSafarnamaOrderId() {
   const date = new Date().toISOString().slice(0, 10).replaceAll("-", "");
@@ -14,14 +15,17 @@ export default async function handler(req, res) {
   if (!requireMethod(req, res, "POST")) return;
 
   try {
+    const user = await requireUser(req, res, ["general_user"]);
+    if (!user) return;
     const body = await readJsonBody(req);
-    const items = body.items || [];
-    const appCartId = body.appCartId || randomUUID();
-    const appOrderId = body.appOrderId || createSafarnamaOrderId();
+    const items = (Array.isArray(body.items) ? body.items : []).map(({ userId, ...item }) => ({ ...item, id: randomUUID() }));
+    const appCartId = randomUUID();
+    const appOrderId = createSafarnamaOrderId();
 
     const cart = await createShopifyCart({ items, appCartId, appOrderId });
 
     const record = {
+      userId: user.id,
       appCartId,
       appOrderId,
       shopifyCartId: cart.id,

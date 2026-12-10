@@ -7,13 +7,19 @@ import { test } from "node:test";
 // Exercise the local routes without writing to the real storage or database.
 test("local backend supports photo upload, previews, and upload failures", async (t) => {
   const calls = [];
+  const userId = "dddddddd-dddd-4ddd-8ddd-dddddddddddd";
+  const authHeader = { Authorization: "Bearer valid" };
   let failSigning = false;
   const upstream = http.createServer(async (req, res) => {
     const chunks = [];
     for await (const chunk of req) chunks.push(chunk);
     calls.push({ method: req.method, path: req.url, body: Buffer.concat(chunks) });
     res.setHeader("Content-Type", "application/json");
-    if (req.url.startsWith("/storage/v1/object/upload/sign/")) {
+    if (req.url === "/auth/v1/user") {
+      res.end(JSON.stringify({ id: userId }));
+    } else if (req.url.startsWith("/rest/v1/users")) {
+      res.end(JSON.stringify([{ id: userId, role: "general_user" }]));
+    } else if (req.url.startsWith("/storage/v1/object/upload/sign/")) {
       res.statusCode = failSigning ? 400 : 200;
       res.end(JSON.stringify(failSigning ? { message: "Bucket not found" } : { url: "/object/upload/sign/album-photos/test/photo.png?token=test" }));
     } else if (req.url.startsWith("/storage/v1/object/sign/")) {
@@ -37,24 +43,25 @@ test("local backend supports photo upload, previews, and upload failures", async
   });
   const base = output.match(/http:\/\/localhost:\d+/)[0];
   const signed = await fetch(`${base}/api/upload-url`, {
-    method: "POST", headers: { "Content-Type": "application/json" },
+    method: "POST", headers: { "Content-Type": "application/json", ...authHeader },
     body: JSON.stringify({ path: "test/photo.png", fileName: "photo.png", contentType: "image/png", size: 4 }),
   });
   assert.equal(signed.status, 200);
   assert.match((await signed.json()).uploadUrl, /\/storage\/v1\/object\/upload\/sign\//);
+  assert.ok(calls.some((call) => call.path.includes(`/users/${userId}/test/photo.png`)));
   assert.ok(calls.some((call) => call.path.startsWith("/rest/v1/album_assets")));
-  const preview = await fetch(`${base}/api/photo-url?path=test/photo.png`);
+  const preview = await fetch(`${base}/api/photo-url?path=test/photo.png`, { headers: authHeader });
   assert.equal(preview.status, 200);
   assert.match((await preview.json()).signedUrl, /token=preview/);
   const uploaded = await fetch(`${base}/api/upload-asset`, {
-    method: "POST", headers: { "x-storage-path": "test/photo.png", "content-type": "image/png" }, body: Buffer.from([1, 2, 3, 4]),
+    method: "POST", headers: { "x-storage-path": `users/${userId}/test/photo.png`, "content-type": "image/png", ...authHeader }, body: Buffer.from([1, 2, 3, 4]),
   });
   assert.equal(uploaded.status, 200);
-  assert.deepEqual(calls.find((call) => call.path === "/storage/v1/object/album-photos/test/photo.png").body, Buffer.from([1, 2, 3, 4]));
+  assert.deepEqual(calls.find((call) => call.path === `/storage/v1/object/album-photos/users/${userId}/test/photo.png`).body, Buffer.from([1, 2, 3, 4]));
   assert.equal((await fetch(`${base}/api/upload-url`)).status, 405);
-  assert.equal((await fetch(`${base}/api/upload-asset`, { method: "POST" })).status, 400);
+  assert.equal((await fetch(`${base}/api/upload-asset`, { method: "POST", headers: authHeader })).status, 400);
   failSigning = true;
-  const failed = await fetch(`${base}/api/upload-url`, { method: "POST", body: "{}" });
+  const failed = await fetch(`${base}/api/upload-url`, { method: "POST", headers: authHeader, body: "{}" });
   assert.equal(failed.status, 500);
   assert.equal((await failed.json()).error, "Bucket not found");
 });

@@ -53,6 +53,7 @@ function encodeFilter(value) {
 
 function toCheckoutRow(record) {
   return {
+    user_id: record.userId,
     app_cart_id: record.appCartId,
     app_order_id: record.appOrderId,
     shopify_cart_id: record.shopifyCartId || null,
@@ -68,6 +69,7 @@ function toCheckoutRow(record) {
 function fromCheckoutRow(row) {
   if (!row) return null;
   return {
+    userId: row.user_id,
     appCartId: row.app_cart_id,
     appOrderId: row.app_order_id,
     shopifyCartId: row.shopify_cart_id,
@@ -85,6 +87,7 @@ function toOrderRow(record) {
   const subtotalPrice = record.subtotalPrice === undefined || record.subtotalPrice === null || record.subtotalPrice === "" ? null : Number(record.subtotalPrice);
 
   return {
+    user_id: record.userId || null,
     shopify_order_id: record.shopifyOrderId,
     shopify_numeric_order_id: record.shopifyNumericOrderId ? String(record.shopifyNumericOrderId) : null,
     app_cart_id: record.appCartId || null,
@@ -108,6 +111,7 @@ function fromOrderRow(row) {
   const payload = row.payload || {};
   return {
     ...payload,
+    userId: row.user_id,
     shopifyOrderId: row.shopify_order_id,
     shopifyNumericOrderId: row.shopify_numeric_order_id,
     appCartId: row.app_cart_id,
@@ -171,6 +175,19 @@ function collectAlbumAssets(design, albumDesignId = null) {
 }
 
 export const store = {
+  async claimDesignDraft(draftId, userId) {
+    await supabaseRequest("design_drafts", {
+      method: "POST",
+      query: "?on_conflict=draft_id",
+      body: { draft_id: draftId, user_id: userId },
+      headers: { Prefer: "resolution=ignore-duplicates" },
+    });
+    const rows = await supabaseRequest("design_drafts", {
+      query: `?draft_id=eq.${encodeFilter(draftId)}&select=user_id&limit=1`,
+    });
+    return rows?.[0]?.user_id === userId;
+  },
+
   async saveCheckout(record) {
     const rows = await supabaseRequest("checkouts", {
       method: "POST",
@@ -287,17 +304,21 @@ export const store = {
 
   async saveOrder(record) {
     let orderStatus = record.orderStatus || record.status || "";
-    if (!orderStatus && (record.appCartId || record.appOrderId)) {
+    let userId = record.userId || null;
+    if (record.appCartId || record.appOrderId) {
       const filter = record.appCartId
         ? `app_cart_id=eq.${encodeFilter(record.appCartId)}`
         : `app_order_id=eq.${encodeFilter(record.appOrderId)}`;
       const checkouts = await supabaseRequest("checkouts", {
-        query: `?${filter}&select=metadata&limit=1`,
+        query: `?${filter}&select=user_id,metadata&limit=1`,
       });
-      orderStatus = checkouts?.[0]?.metadata?.orderStatus || "";
+      userId = checkouts?.[0]?.user_id || userId;
+      if (!orderStatus) orderStatus = checkouts?.[0]?.metadata?.orderStatus || "";
     }
 
-    const orderRow = toOrderRow({ ...record, orderStatus });
+    // Orders created outside this storefront have no verified app account owner.
+    if (!userId) return null;
+    const orderRow = toOrderRow({ ...record, userId, orderStatus });
     let rows;
     try {
       rows = await supabaseRequest("orders", {
@@ -371,29 +392,30 @@ export const store = {
     };
   },
 
-  async listOrders({ appCartId } = {}) {
-    const filter = appCartId ? `app_cart_id=eq.${encodeFilter(appCartId)}&` : "";
+  async listOrders({ appCartId, userId } = {}) {
+    const filter = [appCartId && `app_cart_id=eq.${encodeFilter(appCartId)}`, userId && `user_id=eq.${encodeFilter(userId)}`].filter(Boolean).join("&");
     const rows = await supabaseRequest("orders", {
-      query: `?${filter}select=*&order=created_at.desc`,
+      query: `?${filter ? `${filter}&` : ""}select=*&order=created_at.desc`,
     });
     return (rows || []).map(fromOrderRow);
   },
 
-  async listCheckouts() {
+  async listCheckouts({ userId } = {}) {
     const rows = await supabaseRequest("checkouts", {
-      query: "?select=*&order=created_at.desc",
+      query: `?${userId ? `user_id=eq.${encodeFilter(userId)}&` : ""}select=*&order=created_at.desc`,
     });
     return (rows || []).map(fromCheckoutRow);
   },
 
-  async findOrderStatus(appOrderId) {
+  async findOrderStatus(appOrderId, userId = null) {
     const encoded = encodeFilter(appOrderId);
+    const ownerFilter = userId ? `&user_id=eq.${encodeFilter(userId)}` : "";
     const [orders, checkouts] = await Promise.all([
       supabaseRequest("orders", {
-        query: `?app_order_id=eq.${encoded}&select=*&limit=1`,
+        query: `?app_order_id=eq.${encoded}${ownerFilter}&select=*&limit=1`,
       }),
       supabaseRequest("checkouts", {
-        query: `?app_order_id=eq.${encoded}&select=*&limit=1`,
+        query: `?app_order_id=eq.${encoded}${ownerFilter}&select=*&limit=1`,
       }),
     ]);
 

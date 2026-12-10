@@ -6,8 +6,16 @@ import { mapShopifyOrder } from "./orderMapper.js";
 import { createShopifyCart, verifyShopifyWebhook } from "./shopify.js";
 import { createStore } from "./storage/index.js";
 import { createSignedReadUrl, DEFAULT_BUCKET } from "../../serverless/storage.js";
+import designDraftHandler from "../../api/design-draft.js";
 import uploadUrlHandler from "../../api/upload-url.js";
 import uploadAssetHandler from "../../api/upload-asset.js";
+import checkoutHandler from "../../api/checkout.js";
+import ordersHandler from "../../api/orders.js";
+import checkoutsHandler from "../../api/checkouts.js";
+import assetsHandler from "../../api/assets.js";
+import orderStatusHandler from "../../api/order-status.js";
+import photoUrlHandler from "../../api/photo-url.js";
+import authHandler from "../../api/auth.js";
 
 // Reuse the deployed upload handlers with Node's native HTTP response.
 function runApiHandler(handler, req, res) {
@@ -34,7 +42,7 @@ function sendJson(res, status, body, headers = {}) {
   res.writeHead(status, {
     "Content-Type": "application/json",
     "Access-Control-Allow-Origin": config.corsOrigin,
-    "Access-Control-Allow-Headers": "Content-Type, X-Storage-Bucket, X-Storage-Path, X-File-Name, X-Shopify-Hmac-Sha256, X-Shopify-Topic, X-Shopify-Webhook-Id",
+    "Access-Control-Allow-Headers": "Authorization, Content-Type, X-Storage-Bucket, X-Storage-Path, X-File-Name, X-Shopify-Hmac-Sha256, X-Shopify-Topic, X-Shopify-Webhook-Id",
     "Access-Control-Allow-Methods": "GET,POST,PATCH,OPTIONS",
     ...headers,
   });
@@ -210,6 +218,16 @@ const server = http.createServer(async (req, res) => {
 
     const url = new URL(req.url, `http://${req.headers.host}`);
 
+    if (url.pathname === "/api/design-draft") {
+      await runApiHandler(designDraftHandler, req, res);
+      return;
+    }
+
+    if (url.pathname === "/api/auth") {
+      await runApiHandler(authHandler, req, res);
+      return;
+    }
+
     if (url.pathname === "/api/upload-url") {
       await runApiHandler(uploadUrlHandler, req, res);
       return;
@@ -217,6 +235,36 @@ const server = http.createServer(async (req, res) => {
 
     if (url.pathname === "/api/upload-asset") {
       await runApiHandler(uploadAssetHandler, req, res);
+      return;
+    }
+
+    if (req.method === "GET" && url.pathname === "/api/photo-url") {
+      await runApiHandler(photoUrlHandler, req, res);
+      return;
+    }
+
+    if (req.method === "POST" && url.pathname === "/api/checkout") {
+      await runApiHandler(checkoutHandler, req, res);
+      return;
+    }
+
+    if ((req.method === "GET" || req.method === "PATCH") && url.pathname === "/api/orders") {
+      await runApiHandler(ordersHandler, req, res);
+      return;
+    }
+
+    if (req.method === "GET" && url.pathname === "/api/checkouts") {
+      await runApiHandler(checkoutsHandler, req, res);
+      return;
+    }
+
+    if (req.method === "GET" && url.pathname === "/api/assets") {
+      await runApiHandler(assetsHandler, req, res);
+      return;
+    }
+
+    if (req.method === "GET" && url.pathname === "/api/order-status") {
+      await runApiHandler(orderStatusHandler, req, res);
       return;
     }
 

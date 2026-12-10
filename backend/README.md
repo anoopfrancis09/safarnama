@@ -137,3 +137,18 @@ create table webhook_events (
   received_at timestamptz default now()
 );
 ```
+
+## Studio autosave
+
+`GET/POST /api/design-draft?id=<UUID>` restores and saves editable designs, including
+names, product selections, layouts, text, and uploaded photo references. Create a
+private Supabase Storage bucket named `studio-drafts`, allowing `application/json`
+(up to 4 MB per draft). Override the bucket with `SUPABASE_DRAFT_BUCKET` if needed.
+The API uses the existing server-only Supabase credentials.
+
+The studio saves a local recovery copy on each edit and serializes cloud writes,
+retrying failures when connectivity returns or every 15 seconds. The Saved time
+comes from a successful server response. Refreshing restores the draft and renews
+photo URLs. Photo files must finish uploading before they can be restored.
+Draft IDs in studio URLs are unguessable editing capabilities; keep those links
+private until account-based draft ownership is implemented.

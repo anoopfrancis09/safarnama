@@ -1,5 +1,6 @@
 import React from "react";
 import { downloadStudioPdf } from "../studio/StudioPage.jsx";
+import { authenticatedFetch } from "../../auth.js";
 
 const { useEffect, useMemo, useState } = React;
 
@@ -82,7 +83,7 @@ async function getSignedAssetUrl(asset) {
     bucket: asset.storageBucket || "album-photos",
     path: asset.storagePath,
   });
-  const response = await fetch(apiUrl(`/api/photo-url?${params.toString()}`));
+  const response = await authenticatedFetch(apiUrl(`/api/photo-url?${params.toString()}`));
   const data = await response.json().catch(() => ({}));
   if (!response.ok) {
     throw new Error(data.error || `Could not create asset URL (${response.status})`);
@@ -315,7 +316,7 @@ function getCheckoutDesigns(checkout) {
     });
 }
 
-export function AdminPage() {
+export function AdminPage({ onSignOut }) {
   const [checkouts, setCheckouts] = useState([]);
   const [assets, setAssets] = useState([]);
   const [loading, setLoading] = useState(true);
@@ -337,8 +338,8 @@ export function AdminPage() {
     setError("");
     try {
       const [checkoutsResponse, assetsResponse] = await Promise.all([
-        fetch(apiUrl("/api/checkouts")),
-        fetch(apiUrl("/api/assets")),
+        authenticatedFetch(apiUrl("/api/checkouts")),
+        authenticatedFetch(apiUrl("/api/assets")),
       ]);
       const [checkoutsData, assetsData] = await Promise.all([
         checkoutsResponse.json().catch(() => ({})),
@@ -371,7 +372,7 @@ export function AdminPage() {
         });
       } else {
         const refreshed = await refreshDesignImageUrls(design);
-        await downloadStudioPdf(refreshed.spreads || [], refreshed.projectName || checkout.appOrderId || "safarnama-album");
+        await downloadStudioPdf(refreshed.spreads || [], refreshed.projectName || checkout.appOrderId || "safarnama-album", refreshed.details || {});
       }
     } catch (err) {
       setError(err.message || "Could not create album PDF.");
@@ -400,7 +401,7 @@ export function AdminPage() {
     setBusyAction(actionId);
     setError("");
     try {
-      const response = await fetch(apiUrl("/api/orders"), {
+      const response = await authenticatedFetch(apiUrl("/api/orders"), {
         method: "PATCH",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
@@ -445,9 +446,10 @@ export function AdminPage() {
                 Review checked-out carts, download production PDFs, and retrieve uploaded image assets from Supabase Storage.
               </p> */}
             </div>
-            <button className="btn btn-ghost" onClick={loadAdminData} disabled={loading}>
-              {loading ? "Refreshing..." : "Refresh"}
-            </button>
+            <div style={{ display: "flex", gap: 8 }}>
+              <button className="btn btn-ghost" onClick={loadAdminData} disabled={loading}>{loading ? "Refreshing..." : "Refresh"}</button>
+              <button className="btn btn-ghost" onClick={onSignOut}>Sign out</button>
+            </div>
           </div>
 
           <div className="responsive-cards" style={{ display: "grid", gridTemplateColumns: "repeat(4, minmax(0, 1fr))", gap: 10, marginBottom: 12 }}>
