@@ -236,6 +236,28 @@ label.field > .label {
   gap: 14px;
   align-items: center;
 }
+.nav-user-name, .nav-user-name-mobile, .checkout-user-name, .studio-user-name {
+  display: inline-block;
+  max-width: 150px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-size: 13px;
+}
+.nav-user-name { color: var(--ink-2); }
+.nav-user-name-mobile { display: none; color: var(--ink-2); }
+.studio-user-name { color: var(--paper); }
+.nav-signout {
+  flex-shrink: 0;
+  padding: 8px 10px;
+  border: 1px solid var(--line-2);
+  border-radius: var(--r-sm);
+  color: var(--ink-2);
+  font-size: 13px;
+  white-space: nowrap;
+}
+.nav-signout:hover { color: var(--accent-deep); border-color: currentColor; }
+.studio-signout { color: var(--paper); font-size: 13px; white-space: nowrap; text-decoration: underline; }
 .icon-btn {
   width: 38px;
   height: 38px;
@@ -694,6 +716,11 @@ button, a { touch-action: manipulation; }
   .container, .container-narrow { padding-inline: 16px; }
   .nav-inner { padding: 12px 16px; }
   .nav-actions > .btn { display: none; } /* Shop remains available in the navigation. */
+  .nav-search { display: none; }
+  .nav-user-name { display: none; }
+  .nav-user-name-mobile { display: inline-block; flex-shrink: 0; max-width: 140px; padding-block: 10px; }
+  .nav-inner .logo svg { width: min(120px, 32vw); height: auto; }
+  .nav-signout { padding: 8px; font-size: 12px; }
   .nav-actions .icon-btn { width: 40px; height: 44px; }
   .nav .marquee { padding-block: 8px; }
   .nav .marquee-item { font-size: 11px; }

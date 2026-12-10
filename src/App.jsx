@@ -265,7 +265,11 @@ async function shopifyStorefrontRequest(query, variables = {}, signal) {
 }
 
 // Do not show demo prices while Shopify is loading or unavailable.
-const UNPRICED_PRODUCTS = FALLBACK_PRODUCTS.map((product) => ({ ...product, price: null }));
+const UNPRICED_PRODUCTS = FALLBACK_PRODUCTS.map((product) => ({
+  ...product,
+  pages: [10, ...product.pages.filter((page) => page !== 10)],
+  price: null,
+}));
 
 function useShopifyProducts() {
   const [state, setState] = useState({
@@ -320,7 +324,7 @@ function mapShopifyProduct(product, index) {
   const currency = variants.find((variant) => variant.currency)?.currency || "AUD";
 
   const sizes = getOptionValues(product, ["size"]) || fallback.sizes;
-  const pages = getPageValues(product) || fallback.pages;
+  const pages = [10, ...(getPageValues(product) || fallback.pages).filter((page) => page !== 10)];
   const cover = getOptionValues(product, ["cover", "material"]) || fallback.cover;
   const paper = getOptionValues(product, ["paper", "quality"]) || [];
   const tier = getMetafield(product, "tier") || getTierFromTags(product.tags) || fallback.tier;
@@ -636,7 +640,7 @@ function Stars({ rating = 5, size = 12, color = "var(--accent)" }) {
 }
 
 // ============ Top nav ============
-function TopNav({ active, navigate, cartCount = 0, role, signedIn }) {
+function TopNav({ active, navigate, cartCount = 0, role, signedIn, userName, onSignOut }) {
   return (
     <nav className="nav">
       <div className="nav-inner">
@@ -645,6 +649,7 @@ function TopNav({ active, navigate, cartCount = 0, role, signedIn }) {
             <Logo color="var(--ink)" />
           </a>
           <div className="nav-links">
+            {signedIn && userName && <span className="nav-user-name-mobile" title={userName}>Hi, {userName}</span>}
             <a className={`nav-link ${active === "shop" ? "active" : ""}`} onClick={() => navigate("shop")} style={{cursor:"pointer"}}>Shop</a>
             <a className={`nav-link ${active === "studio" ? "active" : ""}`} onClick={() => navigate("studio")} style={{cursor:"pointer"}}>Design Studio</a>
             <a className={`nav-link ${active === "about" ? "active" : ""}`} onClick={() => navigate("about")} style={{cursor:"pointer"}}>Our Craft</a>
@@ -655,7 +660,8 @@ function TopNav({ active, navigate, cartCount = 0, role, signedIn }) {
           </div>
         </div>
         <div className="nav-actions">
-          <button className="icon-btn" aria-label="Search">
+          {signedIn && userName && <span className="nav-user-name" title={userName}>Hi, <strong>{userName}</strong></span>}
+          <button className="icon-btn nav-search" aria-label="Search">
             <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.6"><circle cx="11" cy="11" r="7"/><path d="m21 21-4.3-4.3"/></svg>
           </button>
           <button className="icon-btn" aria-label="Account" onClick={() => navigate(role === "admin" ? "admin" : "account")}>
@@ -667,6 +673,7 @@ function TopNav({ active, navigate, cartCount = 0, role, signedIn }) {
           </button>}
           {role !== "admin" && <button className="btn btn-primary btn-sm" onClick={() => navigate("shop")}>Start your album</button>}
           {!signedIn && <button className="btn btn-ghost btn-sm" onClick={() => navigate("login")}>Sign in</button>}
+          {signedIn && <button className="nav-signout" type="button" onClick={onSignOut}>Sign out</button>}
         </div>
       </div>
       <Marquee />
@@ -2477,7 +2484,7 @@ function SummaryRow({ label, value, note }) {
 }
 
 // ============ CHECKOUT ============
-function CheckoutPage({ navigate, items = [] }) {
+function CheckoutPage({ navigate, items = [], userName, onSignOut }) {
   const [step, setStep] = useState("delivery"); // delivery, payment, review
   const [delivery, setDelivery] = useState({
     name: "Priya Sharma", email: "priya@example.com", phone: "+61 412 778 933",
@@ -2497,7 +2504,9 @@ function CheckoutPage({ navigate, items = [] }) {
           <div className="responsive-row" style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: 40 }}>
             <a onClick={() => navigate("home")} style={{ height: 22, cursor: "pointer" }}><Logo /></a>
             <div className="responsive-row" style={{ display: "flex", gap: 8, alignItems: "center", fontSize: 12, color: "var(--muted)" }}>
+              {userName && <span className="checkout-user-name" title={userName}>Hi, {userName}</span>}
               <span>🔒 Secure checkout</span>
+              <button className="nav-signout" type="button" onClick={onSignOut}>Sign out</button>
             </div>
           </div>
 
@@ -2971,7 +2980,7 @@ function StatusMeta({ label, value }) {
 }
 
 // ============ ACCOUNT ============
-function AccountPage({ navigate, profile }) {
+function AccountPage({ navigate, profile, onSignOut }) {
   const [tab, setTab] = useState("orders");
   return (
     <div className="account-page">
@@ -2993,7 +3002,7 @@ function AccountPage({ navigate, profile }) {
                 ))}
               </div>
               <hr className="hr" style={{ margin: "20px 0" }} />
-              <button onClick={async () => { await supabase.auth.signOut(); navigate("home"); }} style={{ padding: "10px 14px", color: "var(--muted)", fontSize: 14 }}>Sign out</button>
+              <button onClick={onSignOut} style={{ padding: "10px 14px", color: "var(--muted)", fontSize: 14 }}>Sign out</button>
             </aside>
 
             <div>
@@ -3662,6 +3671,11 @@ function App() {
     window.location.hash = qs ? `${name}?${qs}` : name;
   };
 
+  const signOut = async () => {
+    await supabase.auth.signOut();
+    navigate("home");
+  };
+
   // Apply tweaks to CSS
   React.useEffect(() => {
     const root = document.documentElement;
@@ -3699,6 +3713,7 @@ function App() {
   }, [tweaks]);
 
   const showShell = page !== "studio" && page !== "checkout";
+  const userName = auth.profile?.full_name?.trim() || auth.session?.user?.user_metadata?.full_name?.trim() || auth.profile?.email?.split("@")[0] || auth.session?.user?.email?.split("@")[0] || "";
   const activeStudioCartItem = params?.cartItemId ? cartItems.find((item) => item.id === params.cartItemId) : null;
   const pendingUploadDraft = pendingUploadPhotosBySlug[params?.slug] || {};
   const pendingUploadPhotos = Array.isArray(pendingUploadDraft) ? pendingUploadDraft : pendingUploadDraft.photos || [];
@@ -3718,24 +3733,24 @@ function App() {
   else if (page === "shop") content = <ShopPage navigate={navigate} tweaks={tweaks} />;
   else if (page === "product") content = <ProductPage navigate={navigate} params={params} onAddToCart={addToCart} role={auth.profile?.role} />;
   else if (page === "upload") content = <UploadPage navigate={navigate} params={params} products={productData.products} SmartImage={SmartImage} initialPhotos={pendingUploadPhotos} initialAlbumFolder={pendingUploadAlbumFolder} onContinueWithPhotos={savePendingUploadPhotos} onProfessionalDesign={saveProfessionalDesignToCart} />;
-  else if (page === "studio") content = <StudioPage navigate={navigate} params={params} userId={auth.profile.id} products={productData.products} SmartImage={SmartImage} Logo={Logo} initialAlbumDesign={activeStudioCartItem?.albumDesign || null} initialPhotoLibrary={pendingUploadPhotos} initialAlbumFolder={pendingUploadAlbumFolder} onSaveAlbumDesign={saveAlbumDesignToCart} />;
+  else if (page === "studio") content = <StudioPage navigate={navigate} onSignOut={signOut} userName={userName} params={params} userId={auth.profile.id} products={productData.products} SmartImage={SmartImage} Logo={Logo} initialAlbumDesign={activeStudioCartItem?.albumDesign || null} initialPhotoLibrary={pendingUploadPhotos} initialAlbumFolder={pendingUploadAlbumFolder} onSaveAlbumDesign={saveAlbumDesignToCart} />;
   else if (page === "cart") content = <CartPage navigate={navigate} items={cartItems} setItems={setCartItems} />;
-  else if (page === "checkout") content = <CheckoutPage navigate={navigate} items={cartItems} />;
+  else if (page === "checkout") content = <CheckoutPage navigate={navigate} items={cartItems} userName={userName} onSignOut={signOut} />;
   else if (page === "confirmation") content = <ConfirmationPage navigate={navigate} />;
   else if (page === "status") content = <OrderStatusPage navigate={navigate} params={params} />;
-  else if (page === "account") content = <AccountPage navigate={navigate} profile={auth.profile} />;
+  else if (page === "account") content = <AccountPage navigate={navigate} profile={auth.profile} onSignOut={signOut} />;
   else if (page === "about") content = <AboutPage navigate={navigate} />;
   else if (page === "faq") content = <FaqPage />;
   else if (page === "blog") content = <BlogPage navigate={navigate} />;
   else if (page === "article") content = <ArticlePage navigate={navigate} />;
   else if (page === "contact") content = <ContactPage />;
-  else if (page === "admin") content = <AdminPage onSignOut={async () => { await supabase.auth.signOut(); navigate("home"); }} />;
+  else if (page === "admin") content = <AdminPage onSignOut={signOut} />;
   else content = <HomePage navigate={navigate} tweaks={tweaks} />;
 
   return (
     <ProductDataContext.Provider value={productData}>
       <div data-screen-label={pageLabel(page)} data-page={page}>
-        {showShell && <TopNav active={page} navigate={navigate} cartCount={cartItemCount(cartItems)} role={auth.profile?.role} signedIn={Boolean(auth.session)} />}
+        {showShell && <TopNav active={page} navigate={navigate} cartCount={cartItemCount(cartItems)} role={auth.profile?.role} signedIn={Boolean(auth.session)} userName={userName} onSignOut={signOut} />}
         {content}
         {showShell && <Footer navigate={navigate} />}
 
