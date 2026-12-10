@@ -2,6 +2,7 @@ import { createDraftSaver, loadDraft, refreshDraftPhotos } from "./draftPersiste
 import { interiorPageCount, physicalPageCount, trimSizePoints } from "./pdfLayout.js";
 import { jpegMetadata } from "./jpegMetadata.js";
 import { authenticatedFetch } from "../../auth.js";
+import HeaderSearch from "../../HeaderSearch.jsx";
 import { findMatchingVariant, formatCurrency, getDefaultProductSelection } from "../../productPricing.js";
 import React from "react";
 
@@ -958,7 +959,7 @@ export function StudioPage(props) {
   return <StudioEditor {...props} draftId={draftId} initialAlbumDesign={loaded.draft || props.initialAlbumDesign} />;
 }
 
-function StudioEditor({ draftId, navigate, onSignOut, userName, params, products = [], SmartImage = DefaultSmartImage, Logo = DefaultLogo, initialAlbumDesign = null, initialPhotoLibrary = [], initialAlbumFolder = "", onSaveAlbumDesign }) {
+function StudioEditor({ draftId, navigate, onSearch, onSignOut, userName, params, products = [], SmartImage = DefaultSmartImage, Logo = DefaultLogo, initialAlbumDesign = null, initialPhotoLibrary = [], initialAlbumFolder = "", onSaveAlbumDesign }) {
   const product = products.find(p => p.slug === (params?.slug || initialAlbumDesign?.productSlug)) || products[0];
   const defaults = getDefaultProductSelection(product);
   const selectedDetails = {
@@ -1575,7 +1576,7 @@ function StudioEditor({ draftId, navigate, onSignOut, userName, params, products
     <StudioComponentContext.Provider value={{ SmartImage, Logo }}>
       <div className="studio-app" style={{ background: "var(--ink)", color: "var(--paper)", height: "calc(100vh - 50px)", minHeight: 640, display: "flex", flexDirection: "column", overflow: "hidden" }}>
       {/* Top toolbar */}
-      <StudioTopbar projectName={projectName} setProjectName={setProjectName} draftSaveStatus={draftSaveStatus} onRetrySave={() => draftSaverRef.current?.retry()} navigate={navigate} onSignOut={onSignOut} userName={userName} checkoutPrice={checkoutPrice} canPurchase={canPurchase} albumReady={albumReady} filledSlots={filledSlots} totalSlots={totalSlots} onPreview={() => setPreviewOpen(true)} onDownloadPdf={handleDownloadPdf} onSaveAndCheckout={handleSaveAndCheckout} onFillPages={fillEmptyPages} onRandomFill={randomFillAllSpreads} onRestartDesign={restartDesignFromScratch} hasPhotos={photoBin.some((photo) => photo.src && !photo.uploading && !photo.uploadError && photo.quality !== "low")} exportingPdf={exportingPdf} savingDesign={savingDesign} saveError={saveError} />
+      <StudioTopbar projectName={projectName} setProjectName={setProjectName} draftSaveStatus={draftSaveStatus} onRetrySave={() => draftSaverRef.current?.retry()} navigate={navigate} onSearch={onSearch} onSignOut={onSignOut} userName={userName} checkoutPrice={checkoutPrice} canPurchase={canPurchase} albumReady={albumReady} filledSlots={filledSlots} totalSlots={totalSlots} onPreview={() => setPreviewOpen(true)} onDownloadPdf={handleDownloadPdf} onSaveAndCheckout={handleSaveAndCheckout} onFillPages={fillEmptyPages} onRandomFill={randomFillAllSpreads} onRestartDesign={restartDesignFromScratch} hasPhotos={photoBin.some((photo) => photo.src && !photo.uploading && !photo.uploadError && photo.quality !== "low")} exportingPdf={exportingPdf} savingDesign={savingDesign} saveError={saveError} />
 
       <div className="studio-workspace" style={{ flex: 1, display: "grid", gridTemplateColumns: "72px 280px 1fr 320px", overflow: "hidden", minHeight: 0 }}>
         {/* Tool rail */}
@@ -1600,7 +1601,7 @@ function StudioEditor({ draftId, navigate, onSignOut, userName, params, products
   );
 }
 
-function StudioTopbar({ projectName, setProjectName, draftSaveStatus, onRetrySave, navigate, onSignOut, userName, checkoutPrice, canPurchase, albumReady, filledSlots, totalSlots, onPreview, onDownloadPdf, onSaveAndCheckout, onFillPages, onRandomFill, onRestartDesign, hasPhotos, exportingPdf, savingDesign, saveError }) {
+function StudioTopbar({ projectName, setProjectName, draftSaveStatus, onRetrySave, navigate, onSearch, onSignOut, userName, checkoutPrice, canPurchase, albumReady, filledSlots, totalSlots, onPreview, onDownloadPdf, onSaveAndCheckout, onFillPages, onRandomFill, onRestartDesign, hasPhotos, exportingPdf, savingDesign, saveError }) {
   const { Logo } = useStudioComponents();
   return (
     <div className="studio-topbar" style={{ borderBottom: "1px solid rgba(255,255,255,0.08)", padding: "14px 20px", display: "flex", justifyContent: "space-between", alignItems: "center", background: "var(--ink)" }}>
@@ -1609,6 +1610,7 @@ function StudioTopbar({ projectName, setProjectName, draftSaveStatus, onRetrySav
           <Logo color="var(--bg)" />
         </button>
         {userName && <span className="studio-user-name" title={userName}>Hi, {userName}</span>}
+        <HeaderSearch onSearch={onSearch} dark />
         <button className="studio-signout" type="button" onClick={onSignOut}>Sign out</button>
         <span style={{ width: 1, height: 18, background: "rgba(255,255,255,0.15)" }}></span>
         <input value={projectName} onChange={e => setProjectName(e.target.value)} style={{ background: "transparent", color: "var(--paper)", border: 0, fontFamily: "inherit", fontSize: 14, width: 280, outline: "none", padding: "6px 10px", borderRadius: 6 }} />

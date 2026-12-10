@@ -1,8 +1,10 @@
 import { matchesProductOption, formatCurrency, getDefaultProductSelection, findMatchingVariant } from "./productPricing.js";
+import { matchesShopFilters, matchesShopSearch, shopFilterOptions } from "./shopFilters.js";
 import React from "react";
 import { StudioPage, UploadPage } from "./pages/studio/StudioPage.jsx";
 import AdminPage from "./pages/admin/AdminPage.jsx";
 import AuthPage from "./pages/auth/AuthPage.jsx";
+import HeaderSearch from "./HeaderSearch.jsx";
 import { authenticatedFetch, supabase, useAppAuth } from "./auth.js";
 import "./styles.css";
 
@@ -341,6 +343,7 @@ function mapShopifyProduct(product, index) {
     pages,
     cover,
     paper,
+    tags: product.tags || [],
     variants,
     image: product.featuredImage?.url || images[0] || fallback.image,
     images: images.length ? images : fallback.images,
@@ -640,7 +643,7 @@ function Stars({ rating = 5, size = 12, color = "var(--accent)" }) {
 }
 
 // ============ Top nav ============
-function TopNav({ active, navigate, cartCount = 0, role, signedIn, userName, onSignOut }) {
+function TopNav({ active, navigate, cartCount = 0, role, signedIn, userName, onSearch, searchQuery, onSignOut }) {
   return (
     <nav className="nav">
       <div className="nav-inner">
@@ -661,9 +664,7 @@ function TopNav({ active, navigate, cartCount = 0, role, signedIn, userName, onS
         </div>
         <div className="nav-actions">
           {signedIn && userName && <span className="nav-user-name" title={userName}>Hi, <strong>{userName}</strong></span>}
-          <button className="icon-btn nav-search" aria-label="Search">
-            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.6"><circle cx="11" cy="11" r="7"/><path d="m21 21-4.3-4.3"/></svg>
-          </button>
+          <HeaderSearch onSearch={onSearch} initialQuery={searchQuery} />
           <button className="icon-btn" aria-label="Account" onClick={() => navigate(role === "admin" ? "admin" : "account")}>
             <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.6"><circle cx="12" cy="8" r="4"/><path d="M4 21c0-4 4-7 8-7s8 3 8 7"/></svg>
           </button>
@@ -1759,16 +1760,20 @@ Object.assign(window, { HomePage, ProductCard, ArticleCard, StudioPreview, HeroI
 
 // ===== page-shop.jsx =====
 // Shop / PLP and Product Detail page
-function ShopPage({ navigate, tweaks }) {
+function ShopPage({ navigate, tweaks, searchQuery = "" }) {
   const { products } = useProducts();
-  const [filters, setFilters] = useState({ tier: "All", sort: "Featured" });
+  const [filters, setFilters] = useState({ tier: "All", sort: "Featured", cover: [], paper: [], pages: [] });
   const [view, setView] = useState("grid");
+  const [searchText, setSearchText] = useState(searchQuery);
+
+  useEffect(() => { setSearchText(searchQuery); }, [searchQuery]);
 
   const tiers = ["All", ...new Set(products.map(p => p.tier).filter(Boolean))];
-  const filtered = filters.tier === "All" ? products : products.filter(p => p.tier === filters.tier);
+  const filterOptions = shopFilterOptions(products);
+  const filtered = products.filter((product) => matchesShopFilters(product, filters) && matchesShopSearch(product, searchQuery));
   const sorted = [...filtered].sort((a, b) => {
-    if (filters.sort === "Price: Low") return a.price - b.price;
-    if (filters.sort === "Price: High") return b.price - a.price;
+    if (filters.sort === "Price: Low") return (a.price ?? Infinity) - (b.price ?? Infinity);
+    if (filters.sort === "Price: High") return (b.price ?? -Infinity) - (a.price ?? -Infinity);
     if (filters.sort === "Rating") return b.rating - a.rating;
     return 0;
   });
@@ -1785,13 +1790,18 @@ function ShopPage({ navigate, tweaks }) {
           </div>
           <div className="responsive-columns responsive-split" style={{ display: "grid", gridTemplateColumns: "1fr auto", gap: 40, alignItems: "end" }}>
             <div>
-              <span className="eyebrow">The Collection</span>
+              <span className="eyebrow">{searchQuery ? "Search results" : "The Collection"}</span>
               <h1 className="headline" style={{ marginTop: 12, maxWidth: 720 }}>
-                Eight albums, in three tiers — <em className="serif-italic">Petite, Signature, Heritage.</em>
+                {searchQuery ? <>Albums matching <em className="serif-italic">“{searchQuery}”</em></> : <>Albums in three tiers — <em className="serif-italic">Petite, Signature, Heritage.</em></>}
               </h1>
             </div>
             <div style={{ fontSize: 13, color: "var(--muted)" }}>{sorted.length} products</div>
           </div>
+          <form className="shop-search-form" role="search" onSubmit={(event) => { event.preventDefault(); const q = searchText.trim(); navigate("shop", q ? { q } : {}); }}>
+            <input className="input" type="search" aria-label="Search albums" placeholder="Search albums by name, cover, size or occasion" value={searchText} onChange={(event) => setSearchText(event.target.value)} />
+            <button className="btn btn-primary btn-sm" type="submit">Search</button>
+            {searchQuery && <button className="btn btn-ghost btn-sm" type="button" onClick={() => navigate("shop")}>Clear</button>}
+          </form>
         </div>
       </section>
 
@@ -1804,7 +1814,7 @@ function ShopPage({ navigate, tweaks }) {
             ))}
           </div>
           <div className="responsive-row" style={{ display: "flex", gap: 16, alignItems: "center" }}>
-            <FilterPopover />
+            <FilterPopover filters={filters} options={filterOptions} onChange={setFilters} />
             <select className="select" style={{ width: "auto", padding: "8px 14px", fontSize: 13 }} value={filters.sort} onChange={e => setFilters({...filters, sort: e.target.value})}>
               <option>Featured</option>
               <option>Price: Low</option>
@@ -1826,6 +1836,13 @@ function ShopPage({ navigate, tweaks }) {
       {/* Grid */}
       <section style={{ padding: "60px 0 100px" }}>
         <div className="container">
+          {!sorted.length && (
+            <div className="card" role="status" style={{ padding: 32, textAlign: "center", marginBottom: 24 }}>
+              <h2 style={{ marginTop: 0 }}>No albums found.</h2>
+              <p style={{ color: "var(--muted)" }}>Try another search or change your filters.</p>
+              <button className="btn btn-ghost btn-sm" onClick={() => { setFilters((current) => ({ ...current, tier: "All", cover: [], paper: [], pages: [] })); navigate("shop"); }}>Clear search and filters</button>
+            </div>
+          )}
           {view === "grid" ? (
             <div className="products-grid-tall">
               {sorted.map((p, i) => <ProductCard key={p.slug} product={p} navigate={navigate} variant={tweaks.cardStyle || "tall"} index={i} />)}
@@ -1844,31 +1861,42 @@ function ShopPage({ navigate, tweaks }) {
   );
 }
 
-function FilterPopover() {
+function FilterPopover({ filters, options, onChange }) {
   const [open, setOpen] = useState(false);
+  const [draft, setDraft] = useState({ cover: [], paper: [], pages: [] });
+  const selectedCount = filters.cover.length + filters.paper.length + filters.pages.length;
+  const toggleOption = (group, value) => setDraft((current) => ({
+    ...current,
+    [group]: current[group].includes(value)
+      ? current[group].filter((item) => item !== value)
+      : [...current[group], value],
+  }));
   return (
     <div style={{ position: "relative" }}>
-      <button className="btn btn-ghost btn-sm" onClick={() => setOpen(!open)} style={{ display: "inline-flex", gap: 6 }}>
+      <button className="btn btn-ghost btn-sm" type="button" aria-expanded={open} onClick={() => {
+        if (!open) setDraft({ cover: [...filters.cover], paper: [...filters.paper], pages: [...filters.pages] });
+        setOpen(!open);
+      }} style={{ display: "inline-flex", gap: 6 }}>
         <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.6"><path d="M3 6h18M6 12h12M10 18h4"/></svg>
-        Filter
+        Filter{selectedCount ? ` (${selectedCount})` : ""}
       </button>
       {open && (
         <div className="card fade-in filter-popover" style={{ position: "absolute", top: "calc(100% + 8px)", right: 0, width: 320, padding: 20, zIndex: 20, boxShadow: "0 20px 50px -10px rgba(0,0,0,0.15)" }}>
           {[
-            { label: "Cover material", opts: ["Linen", "Full-grain leather", "Block-printed silk", "Vegan-leather"] },
-            { label: "Paper", opts: ["Matte 200gsm", "Pearl 250gsm", "Cotton rag 300gsm"] },
-            { label: "Page count", opts: ["20–40", "40–60", "60–80", "80+"] },
+            { key: "cover", label: "Cover material", opts: options.cover },
+            { key: "paper", label: "Paper", opts: options.paper },
+            { key: "pages", label: "Page count", opts: options.pages.map((range) => range.label) },
           ].map(s => (
-            <div key={s.label} style={{ marginBottom: 20 }}>
+            s.opts.length > 0 && <div key={s.key} style={{ marginBottom: 20 }}>
               <div style={{ fontSize: 12, color: "var(--muted)", letterSpacing: 0.04, textTransform: "uppercase", marginBottom: 10 }}>{s.label}</div>
               <div className="responsive-row" style={{ display: "flex", flexWrap: "wrap", gap: 6 }}>
-                {s.opts.map(o => <button key={o} className="tag" style={{ cursor: "pointer" }}>{o}</button>)}
+                {s.opts.map(o => <button key={o} className={`tag ${draft[s.key].includes(o) ? "dark" : ""}`} type="button" aria-pressed={draft[s.key].includes(o)} onClick={() => toggleOption(s.key, o)} style={{ cursor: "pointer" }}>{o}</button>)}
               </div>
             </div>
           ))}
           <div className="responsive-row" style={{ display: "flex", gap: 8, marginTop: 8 }}>
-            <button className="btn btn-ghost btn-sm" style={{ flex: 1 }} onClick={() => setOpen(false)}>Reset</button>
-            <button className="btn btn-primary btn-sm" style={{ flex: 1 }} onClick={() => setOpen(false)}>Apply</button>
+            <button className="btn btn-ghost btn-sm" type="button" style={{ flex: 1 }} onClick={() => { setDraft({ cover: [], paper: [], pages: [] }); onChange((current) => ({ ...current, tier: "All", cover: [], paper: [], pages: [] })); setOpen(false); }}>Reset</button>
+            <button className="btn btn-primary btn-sm" type="button" style={{ flex: 1 }} onClick={() => { onChange((current) => ({ ...current, ...draft })); setOpen(false); }}>Apply</button>
           </div>
         </div>
       )}
@@ -2484,7 +2512,7 @@ function SummaryRow({ label, value, note }) {
 }
 
 // ============ CHECKOUT ============
-function CheckoutPage({ navigate, items = [], userName, onSignOut }) {
+function CheckoutPage({ navigate, items = [], userName, onSearch, onSignOut }) {
   const [step, setStep] = useState("delivery"); // delivery, payment, review
   const [delivery, setDelivery] = useState({
     name: "Priya Sharma", email: "priya@example.com", phone: "+61 412 778 933",
@@ -2506,6 +2534,7 @@ function CheckoutPage({ navigate, items = [], userName, onSignOut }) {
             <div className="responsive-row" style={{ display: "flex", gap: 8, alignItems: "center", fontSize: 12, color: "var(--muted)" }}>
               {userName && <span className="checkout-user-name" title={userName}>Hi, {userName}</span>}
               <span>🔒 Secure checkout</span>
+              <HeaderSearch onSearch={onSearch} />
               <button className="nav-signout" type="button" onClick={onSignOut}>Sign out</button>
             </div>
           </div>
@@ -3671,6 +3700,8 @@ function App() {
     window.location.hash = qs ? `${name}?${qs}` : name;
   };
 
+  const searchShop = (q) => navigate("shop", q ? { q } : {});
+
   const signOut = async () => {
     await supabase.auth.signOut();
     navigate("home");
@@ -3730,12 +3761,12 @@ function App() {
   else if (customerPages.includes(page) && auth.profile.role !== "general_user") content = <div className="container" style={{ padding: 60 }} role="alert">Admin accounts cannot place orders. <button className="btn btn-ghost" onClick={() => navigate("admin")}>Go to admin</button></div>;
   else if (page === "login" || page === "register") content = <AuthPage navigate={navigate} redirect={params?.redirect || "account"} initialMode={page === "register" ? "register" : "login"} />;
   else if (page === "home") content = <HomePage navigate={navigate} tweaks={tweaks} />;
-  else if (page === "shop") content = <ShopPage navigate={navigate} tweaks={tweaks} />;
+  else if (page === "shop") content = <ShopPage navigate={navigate} tweaks={tweaks} searchQuery={params.q || ""} />;
   else if (page === "product") content = <ProductPage navigate={navigate} params={params} onAddToCart={addToCart} role={auth.profile?.role} />;
   else if (page === "upload") content = <UploadPage navigate={navigate} params={params} products={productData.products} SmartImage={SmartImage} initialPhotos={pendingUploadPhotos} initialAlbumFolder={pendingUploadAlbumFolder} onContinueWithPhotos={savePendingUploadPhotos} onProfessionalDesign={saveProfessionalDesignToCart} />;
-  else if (page === "studio") content = <StudioPage navigate={navigate} onSignOut={signOut} userName={userName} params={params} userId={auth.profile.id} products={productData.products} SmartImage={SmartImage} Logo={Logo} initialAlbumDesign={activeStudioCartItem?.albumDesign || null} initialPhotoLibrary={pendingUploadPhotos} initialAlbumFolder={pendingUploadAlbumFolder} onSaveAlbumDesign={saveAlbumDesignToCart} />;
+  else if (page === "studio") content = <StudioPage navigate={navigate} onSearch={searchShop} onSignOut={signOut} userName={userName} params={params} userId={auth.profile.id} products={productData.products} SmartImage={SmartImage} Logo={Logo} initialAlbumDesign={activeStudioCartItem?.albumDesign || null} initialPhotoLibrary={pendingUploadPhotos} initialAlbumFolder={pendingUploadAlbumFolder} onSaveAlbumDesign={saveAlbumDesignToCart} />;
   else if (page === "cart") content = <CartPage navigate={navigate} items={cartItems} setItems={setCartItems} />;
-  else if (page === "checkout") content = <CheckoutPage navigate={navigate} items={cartItems} userName={userName} onSignOut={signOut} />;
+  else if (page === "checkout") content = <CheckoutPage navigate={navigate} items={cartItems} userName={userName} onSearch={searchShop} onSignOut={signOut} />;
   else if (page === "confirmation") content = <ConfirmationPage navigate={navigate} />;
   else if (page === "status") content = <OrderStatusPage navigate={navigate} params={params} />;
   else if (page === "account") content = <AccountPage navigate={navigate} profile={auth.profile} onSignOut={signOut} />;
@@ -3750,7 +3781,7 @@ function App() {
   return (
     <ProductDataContext.Provider value={productData}>
       <div data-screen-label={pageLabel(page)} data-page={page}>
-        {showShell && <TopNav active={page} navigate={navigate} cartCount={cartItemCount(cartItems)} role={auth.profile?.role} signedIn={Boolean(auth.session)} userName={userName} onSignOut={signOut} />}
+        {showShell && <TopNav active={page} navigate={navigate} cartCount={cartItemCount(cartItems)} role={auth.profile?.role} signedIn={Boolean(auth.session)} userName={userName} onSearch={searchShop} searchQuery={page === "shop" ? params.q || "" : ""} onSignOut={signOut} />}
         {content}
         {showShell && <Footer navigate={navigate} />}
 
