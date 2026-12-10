@@ -1,0 +1,7 @@
+{
+  "$schema": "https://openapi.vercel.sh/vercel.json",
+  "rewrites": [
+    { "source": "/api/shopify/webhooks/orders-create", "destination": "/api/shopify/webhooks/orders" },
+    { "source": "/api/shopify/webhooks/orders-paid", "destination": "/api/shopify/webhooks/orders" }
+  ]
+}
